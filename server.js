@@ -43,7 +43,8 @@ const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order
 
 const game = {
   phase: 'lobby', // lobby | question | reveal | final
-  settings: { categories: [...CATEGORIES], perCategory: 4, seconds: 20 },
+  // extraLiterature: Literature gets twice as many questions as each other category.
+  settings: { categories: [...CATEGORIES], perCategory: 4, seconds: 20, extraLiterature: true },
   deck: [],
   index: -1,
   current: null, // { type, c, q, quote, options, correct | answer, scale, unit | dir, details, correctOrder }
@@ -63,23 +64,40 @@ const shuffle = arr => {
   return a;
 };
 
+// How many questions a category gets this round.
+function countFor(cat, settings = game.settings) {
+  return settings.perCategory * (cat === 'Literature' && settings.extraLiterature ? 2 : 1);
+}
+
 function buildDeck() {
-  const { categories, perCategory } = game.settings;
+  const { categories } = game.settings;
   const piles = categories.map(cat => {
+    const n = countFor(cat);
     let pool = QUESTIONS.filter(q => q.c === cat && !usedQuestions.has(qKey(q)));
-    if (pool.length < perCategory) pool = QUESTIONS.filter(q => q.c === cat); // recycle if exhausted
+    if (pool.length < n) pool = QUESTIONS.filter(q => q.c === cat); // recycle if exhausted
     // Mix in the new question types: about a third of each category's questions.
-    const special = shuffle(pool.filter(isSpecial));
+    // Rotate through the kinds (quote, number, order) so a round gets a variety, not three of one.
+    const kindOf = x => (x.quote ? 'quote' : x.type);
+    const byKind = shuffle(['quote', 'number', 'order']).map(k => shuffle(pool.filter(x => isSpecial(x) && kindOf(x) === k)));
+    const special = [];
+    for (let i = 0; byKind.some(list => list[i]); i++) for (const list of byKind) if (list[i]) special.push(list[i]);
     const plain = shuffle(pool.filter(q => !isSpecial(q)));
-    const want = Math.min(special.length, Math.ceil(perCategory / 3));
-    const picked = [...special.slice(0, want), ...plain.slice(0, perCategory - want)];
-    if (picked.length < perCategory) picked.push(...special.slice(want, want + perCategory - picked.length));
+    const want = Math.min(special.length, Math.ceil(n / 3));
+    const picked = [...special.slice(0, want), ...plain.slice(0, n - want)];
+    if (picked.length < n) picked.push(...special.slice(want, want + n - picked.length));
     return shuffle(picked);
   });
-  // Deal round-robin from shuffled category order so categories alternate.
-  const deck = [];
-  for (let i = 0; i < perCategory; i++) {
-    for (const pile of shuffle(piles)) if (pile[i]) deck.push(pile[i]);
+  // Spread each category evenly across the game: the k-th of n questions lands near
+  // position (k + ½)/n, with a little jitter. A bigger category simply appears more often.
+  const deck = piles
+    .flatMap(pile => pile.map((q, k) => ({ q, key: (k + 0.5 + (Math.random() - 0.5) * 0.6) / pile.length })))
+    .sort((a, b) => a.key - b.key)
+    .map(x => x.q);
+  // Avoid the same category twice in a row where possible.
+  for (let i = 1; i < deck.length; i++) {
+    if (deck[i].c !== deck[i - 1].c) continue;
+    const j = deck.findIndex((x, k) => k > i && x.c !== deck[i - 1].c);
+    if (j > i) [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
 }
@@ -296,6 +314,17 @@ function questionView(includeAnswer) {
   return v;
 }
 
+// Size and rough length of the next round, for the lobby.
+// Per question: answering time plus ~25s at the reveal (~30s for number/order, which also get +10s).
+function roundPlan() {
+  const { categories, seconds } = game.settings;
+  const sizes = categories.map(c => countFor(c));
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const special = sizes.reduce((a, n) => a + Math.ceil(n / 3), 0);
+  const secs = (total - special) * (seconds + 25) + special * (seconds + 10 + 30);
+  return { total, literature: categories.includes('Literature') ? countFor('Literature') : 0, minutes: Math.round(secs / 60) + 3 };
+}
+
 function hostView() {
   const online = connectedPlayerIds();
   const showAnswer = game.phase === 'reveal';
@@ -307,6 +336,7 @@ function hostView() {
     categories: CATEGORIES,
     available: Object.fromEntries(CATEGORIES.map(c => [c, QUESTIONS.filter(q => q.c === c && !usedQuestions.has(qKey(q))).length])),
     settings: game.settings,
+    round: roundPlan(),
     question: questionView(showAnswer),
     counts: showAnswer ? game.counts : undefined,
     answeredCount: [...players.values()].filter(p => p.answer).length,
@@ -462,7 +492,8 @@ const server = http.createServer(async (req, res) => {
       const cats = Array.isArray(body.categories) ? body.categories.filter(c => CATEGORIES.includes(c)) : game.settings.categories;
       const per = Math.min(10, Math.max(1, Number(body.perCategory) || game.settings.perCategory));
       const secs = Math.min(60, Math.max(5, Number(body.seconds) || game.settings.seconds));
-      game.settings = { categories: cats.length ? cats : game.settings.categories, perCategory: per, seconds: secs };
+      const extra = typeof body.extraLiterature === 'boolean' ? body.extraLiterature : game.settings.extraLiterature;
+      game.settings = { categories: cats.length ? cats : game.settings.categories, perCategory: per, seconds: secs, extraLiterature: extra };
       broadcast();
       return json(res, 200, { ok: true });
     }

@@ -258,8 +258,7 @@ function render() {
 
 function lobby(s) {
   const st = s.settings;
-  const n = st.categories.length * st.perCategory;
-  const mins = Math.round(n * (st.seconds + 14) / 60);
+  const r = s.round;
   const cast = s.players.length
     ? `<div class="cast">${s.players.map((p, i) => `<button class="${p.online ? '' : 'off'} ${p.bot ? 'bot' : ''}" data-kick="${esc(p.id)}" title="Click to remove" style="animation-delay:${i * 30}ms">${esc(p.name)}</button>`).join('')}</div>`
     : `<div class="empty">The stage is empty. Scan the code to take your seat.</div>`;
@@ -290,9 +289,10 @@ function lobby(s) {
           <label>Seconds to answer
             <select id="secs">${[8, 15, 20, 25, 30].map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
           </label>
+          <button class="cat ${st.extraLiterature ? 'on' : ''}" id="extraLit" style="--cat:${catColor('Literature')}" title="Literature gets twice as many questions">Extra literature<span class="n">×2</span></button>
         </div>
         <div class="start-row">
-          <span class="it muted">${n} questions, about ${mins} minutes</span>
+          <span class="it muted">${r.total} questions${r.literature ? `, ${r.literature} of them literature` : ''}; about ${r.minutes} minutes</span>
           <button class="btn accent" id="start" ${s.players.length ? '' : 'disabled'}>Begin</button>
         </div>
       </div>
@@ -440,6 +440,7 @@ function wire(s) {
   on('#start', () => act('start'));
   on('#next', () => act('next'));
   on('#again', () => act('lobby'));
+  on('#extraLit', () => act('settings', { ...s.settings, extraLiterature: !s.settings.extraLiterature }));
   document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {
     const c = el.dataset.cat;
     const cats = s.settings.categories.includes(c) ? s.settings.categories.filter(x => x !== c) : [...s.settings.categories, c];

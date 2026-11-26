@@ -2,7 +2,9 @@
 
 Trivia for family game night. One shared screen (TV or laptop) shows the questions, and everyone answers on their own phone.
 
-Categories: Literature, History, Geography, Pop Culture, and Sports (basketball and football). That's 151 questions, aimed at a smart crowd: not trivial, not obscure.
+Categories: Literature, History, Geography, Pop Culture, and Sports (basketball and football). That's 178 questions, aimed at a smart crowd: not trivial, not obscure. Literature is the deepest category, with 71 questions on Dickens, Hemingway, Steinbeck, Tolkien, C.S. Lewis, Dostoevsky, and friends.
+
+**A round** has 24 questions by default: 8 literature and 4 from each other category, spread evenly so no category comes up twice in a row. That takes about 25 minutes. Turn off **Extra literature** in the lobby for an even 4 per category. Each **Another round** serves only unseen questions; there are enough for at least 3 full rounds, with plenty to spare.
 
 Four kinds of question, mixed together (about a third of each game is one of the last three):
 
@@ -49,7 +51,7 @@ Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quic
 ## Playing
 
 1. Everyone scans the QR code and enters a name.
-2. On the host screen, pick the categories, the number of questions per category, and the seconds to answer. Then press **Begin**.
+2. On the host screen, pick the categories, the number of questions per category, the seconds to answer, and whether literature counts double. Then press **Begin**.
 3. Each question reveals once everyone has answered or time runs out. Press **Space** (or →, or **Next question**) to continue. Number and order questions get 10 extra seconds. If time runs out after you've typed a number or rearranged the list but before you lock it in, your phone submits it for you.
 4. Scoring:
    - **Multiple choice and quotes:** 500 for a right answer, plus up to 500 more for answering fast.
