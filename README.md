@@ -9,7 +9,7 @@ Four kinds of question, mixed together (about a third of each game is one of the
 - **Multiple choice:** pick one of four.
 - **Who wrote it?:** a famous line, and you name the author (or the film).
 - **Closest number wins:** type a number on your phone, such as a year, a height, or a count.
-- **Put them in order:** tap four items on your phone in order, such as earliest first or largest first.
+- **Put them in order:** drag four items into order on your phone, such as earliest first or largest first, then tap **Lock in order**.
 
 The look is editorial and literary: Garamond type on white, with deliberate pops of color. Each category has its own jewel tone, answers have colored letter tiles, and the lobby is a crimson title page. Questions are numbered in roman numerals, and the standings are set like a table of contents.
 
@@ -50,7 +50,7 @@ Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quic
 
 1. Everyone scans the QR code and enters a name.
 2. On the host screen, pick the categories, the number of questions per category, and the seconds to answer. Then press **Begin**.
-3. Each question reveals once everyone has answered or time runs out. Press **Space** (or →, or **Next question**) to continue. Number and order questions get 10 extra seconds.
+3. Each question reveals once everyone has answered or time runs out. Press **Space** (or →, or **Next question**) to continue. Number and order questions get 10 extra seconds. If time runs out after you've typed a number or rearranged the list but before you lock it in, your phone submits it for you.
 4. Scoring:
    - **Multiple choice and quotes:** 500 for a right answer, plus up to 500 more for answering fast.
    - **Closest number:** up to 1,000 points, more the closer you are. An exact answer earns 1,250, and the closest guess in the room gets +200.

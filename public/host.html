@@ -334,7 +334,7 @@ function questionBody(q, small) {
 
 function answerArea(q) {
   if (q.type === 'number') return `<div class="numbox card"><span class="pen">✎</span>Type a number on your phone${q.unit ? ` <span class="it muted">(in ${esc(q.unit)})</span>` : ''}</div>`;
-  if (q.type === 'order') return optionCards({ ...q, correct: undefined }) + `<div class="order-hint it muted">Tap them on your phone in order: ${esc(q.dir.toLowerCase())}.</div>`;
+  if (q.type === 'order') return optionCards({ ...q, correct: undefined }) + `<div class="order-hint it muted">Drag them into order on your phone: ${esc(q.dir.toLowerCase())}.</div>`;
   return optionCards(q);
 }
 

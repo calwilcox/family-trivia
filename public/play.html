@@ -46,14 +46,16 @@
   .numform .btn { width: 100%; font-size: 20px; padding: 14px; }
   .mynum { display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 2px; }
   .mynum strong { font-family: var(--display); font-size: 48px; line-height: 1.05; }
-  .ord { position: relative; }
-  .ord .badge { margin-left: auto; font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--cat); min-width: 1.6em; text-align: right; }
-  .ord.chosen { background: var(--paper-2); border-color: var(--cat); }
-  .ord.locked-in { opacity: .85; }
-  .order-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 4px; }
-  .order-actions .btn { padding: 13px; font-size: 17px; }
+  .olist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .oitem { padding: 13px 14px; min-height: 60px; font-size: 19px; font-weight: 500; background: var(--card);
+           touch-action: none; cursor: grab; position: relative; transition: transform .18s ease, box-shadow .18s ease; }
+  .oitem .pos { font-family: var(--display); font-weight: 700; font-size: 21px; color: var(--cat); width: 1.6em; flex: none; }
+  .oitem .grip { margin-left: auto; color: var(--muted); font-size: 22px; line-height: 1; padding-left: 8px; }
+  .oitem.dragging { transition: none; z-index: 5; cursor: grabbing; border-color: var(--cat); box-shadow: 0 20px 40px -14px rgba(23, 22, 26, .5); }
+  .olist.done .oitem { cursor: default; opacity: .85; }
+  #lock { width: 100%; padding: 14px; font-size: 19px; margin-top: 4px; }
   .mini-seq { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; text-align: left; }
-  .mini-seq .rk { font-family: var(--display); font-weight: 700; color: var(--cat); width: 1.8em; }
+  .mini-seq .rk { font-family: var(--display); font-weight: 700; color: var(--cat); width: 2.7em; flex: none; white-space: nowrap; }
   .mini-seq li.hit > span:nth-child(2) { font-weight: 700; }
   .mini-seq li.hit .rk::after { content: ' ✓'; color: var(--emerald); font-family: var(--serif); font-size: .8em; }
   .locked { text-align: center; color: var(--muted); font-style: italic; min-height: 1.3em; }
@@ -106,7 +108,9 @@ if (!id) {
 
 let state = null, renderKey = '', deadlineLocal = 0, pending = null, editingName = false, autoJoinTried = false;
 // Drafts for the current question (number being typed, items tapped so far), reset on each new question.
-let draftFor = null, numDraft = '', orderPick = [], formError = '';
+let draftFor = null, numDraft = '', orderDraft = [0, 1, 2, 3], formError = '';
+let dragging = false; // while a finger is dragging, hold off on redraws
+let orderTouched = false, autoSent = false; // for submitting an unlocked answer as time runs out
 const fmtNum = (n, unit) => unit ? Number(n).toLocaleString() : String(n);
 
 // ── Connection, with a watchdog for phones that went to sleep ──
@@ -146,9 +150,10 @@ function onState(s) {
 function render() {
   const s = state;
   if (!s) return;
+  if (dragging) return; // redrawn when the drag ends
   // Skip re-rendering when nothing this player can see has changed (keeps taps from being swallowed).
-  if (s.question && draftFor !== s.question.index) { draftFor = s.question.index; numDraft = ''; orderPick = []; formError = ''; }
-  const keyObj = { ...s, question: s.question ? { ...s.question, remainingMs: 0 } : null, pending, editingName, orderPick, formError };
+  if (s.question && draftFor !== s.question.index) { draftFor = s.question.index; numDraft = ''; orderDraft = [0, 1, 2, 3]; formError = ''; orderTouched = false; autoSent = false; }
+  const keyObj = { ...s, question: s.question ? { ...s.question, remainingMs: 0 } : null, pending, editingName, orderDraft, formError };
   if (s.phase === 'question') delete keyObj.playerCount; // someone joining shouldn't wipe a half-typed answer
   const key = JSON.stringify(keyObj);
   if (key === renderKey) return;
@@ -208,34 +213,25 @@ function render() {
       }
     } else if (q.type === 'order') {
       const done = mine != null;
-      const seq = done ? mine : orderPick;
+      const seq = done ? mine : orderDraft;
       app.innerHTML = `${head}
-        <div class="kicker sc" style="color:var(--cat)">${esc(q.dir)} · tap in order</div>
+        <div class="kicker sc" style="color:var(--cat)">${esc(q.dir)} · ${done ? 'your order' : 'drag to reorder'}</div>
         <div class="answers">
-          ${q.options.map((o, i) => {
-            const pos = seq.indexOf(i);
-            return `<button class="card answer ans ord opt-${i} ${pos >= 0 ? 'chosen' : ''} ${done ? 'locked-in' : ''}" data-i="${i}" ${done ? 'disabled' : ''}>
-              <span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span>
-              <span class="badge">${pos >= 0 ? roman(pos + 1) : ''}</span>
-            </button>`;
-          }).join('')}
-          ${done ? '' : `<div class="order-actions">
-            <button class="btn ghost" id="clear" ${orderPick.length ? '' : 'disabled'}>Clear</button>
-            <button class="btn accent" id="lock" ${orderPick.length === 4 ? '' : 'disabled'}>Lock in order</button>
-          </div>`}
+          <ol class="olist ${done ? 'done' : ''}" id="olist">
+            ${seq.map((opt, pos) => `
+              <li class="card answer oitem opt-${opt}">
+                <span class="pos">${roman(pos + 1)}</span>
+                <span class="letter">${LETTERS[opt]}</span>
+                <span>${esc(q.options[opt])}</span>
+                ${done ? '' : '<span class="grip" aria-hidden="true">⠿</span>'}
+              </li>`).join('')}
+          </ol>
+          ${done ? '' : '<button class="btn accent" id="lock">Lock in order</button>'}
         </div>${waiting}`;
-      app.querySelectorAll('.ord').forEach(b => b.onclick = () => {
-        const i = Number(b.dataset.i);
-        const pos = orderPick.indexOf(i);
-        if (pos >= 0) orderPick = orderPick.slice(0, pos); // tap again to undo from here on
-        else orderPick = [...orderPick, i];
-        if (orderPick.length === 3) orderPick.push([0, 1, 2, 3].find(x => !orderPick.includes(x))); // last one is implied
-        if (navigator.vibrate) navigator.vibrate(10);
-        render();
-      });
-      const clear = $('#clear'), lock = $('#lock');
-      if (clear) clear.onclick = () => { orderPick = []; render(); };
-      if (lock) lock.onclick = () => answer([...orderPick]);
+      if (!done) {
+        wireDrag($('#olist'));
+        $('#lock').onclick = () => answer([...orderDraft]);
+      }
     } else {
       app.innerHTML = `${head}
         <div class="answers">
@@ -334,6 +330,61 @@ function wireJoin() {
   };
 }
 
+// Drag to reorder: press an item, slide it up or down, and the others make room.
+// Pointer events cover touch (iPhone and Android) and mouse alike.
+function wireDrag(list) {
+  const items = [...list.children];
+  items.forEach((el, from) => {
+    el.addEventListener('pointerdown', e => {
+      if (e.button > 0 || dragging) return;
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      dragging = true;
+      // Measure every item: they can differ in height when a label wraps to two lines.
+      const rects = items.map(x => x.getBoundingClientRect());
+      const gap = rects.length > 1 ? rects[1].top - rects[0].bottom : 0;
+      const me = rects[from];
+      const startY = e.clientY;
+      let to = from;
+      el.classList.add('dragging');
+      const move = ev => {
+        const minDy = rects[0].top - me.top;
+        const maxDy = rects[rects.length - 1].bottom - me.bottom;
+        const dy = Math.max(minDy, Math.min(maxDy, ev.clientY - startY));
+        el.style.transform = `translateY(${dy}px) scale(1.02)`;
+        // New position = how many other items' midpoints sit above the dragged item's center.
+        const center = me.top + me.height / 2 + dy;
+        const next = items.filter((_, k) => k !== from && rects[k].top + rects[k].height / 2 < center).length;
+        if (next !== to) { to = next; if (navigator.vibrate) navigator.vibrate(8); }
+        const room = me.height + gap; // space the dragged item leaves behind
+        items.forEach((other, k) => {
+          if (other === el) return;
+          let shift = 0;
+          if (from < to && k > from && k <= to) shift = -room;
+          if (from > to && k < from && k >= to) shift = room;
+          other.style.transform = shift ? `translateY(${shift}px)` : '';
+        });
+      };
+      const end = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', end);
+        el.removeEventListener('pointercancel', end);
+        dragging = false;
+        const next = [...orderDraft];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        orderDraft = next;
+        if (to !== from) orderTouched = true;
+        renderKey = ''; // redraw with the new order (and anything that arrived mid-drag)
+        render();
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+    });
+  });
+}
+
 async function answer(value) {
   if (pending != null || state.myAnswer != null) return;
   pending = value;
@@ -351,10 +402,20 @@ async function answer(value) {
 function frame() {
   if (state && state.phase === 'question' && state.question) {
     const fill = $('#tfill');
+    const left = Math.max(0, deadlineLocal - performance.now());
     if (fill) {
-      const left = Math.max(0, deadlineLocal - performance.now());
       fill.style.transform = `scaleX(${left / (state.question.seconds * 1000)})`;
       fill.classList.toggle('low', left < 5000);
+    }
+    // Time nearly up: send what they've arranged or typed, even if they forgot to lock it in.
+    const q = state.question;
+    if (left < 800 && !autoSent && pending == null && state.myAnswer == null) {
+      autoSent = true;
+      if (q.type === 'order' && orderTouched) answer([...orderDraft]);
+      if (q.type === 'number') {
+        const n = Number(numDraft.replace(/[,\s]/g, ''));
+        if (numDraft.trim() !== '' && Number.isFinite(n)) answer(n);
+      }
     }
   }
   requestAnimationFrame(frame);
