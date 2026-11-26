@@ -1,9 +1,18 @@
-// Question bank. Each entry: category, question, correct answer, three wrong answers.
-// Answer order is shuffled at game time, so the correct one can sit first here.
+// Question bank. Four kinds:
+//   q(...)     multiple choice: category, question, correct answer, three wrong answers
+//   quote(...) "who wrote it?": category, prompt, the quote, correct answer, three wrong answers
+//   num(...)   closest number wins: category, question, answer, scale, unit
+//              (scale = how far off earns zero points; closer earns more)
+//   order(...) put them in order: category, question, direction label, then four
+//              [item, detail] pairs listed in the CORRECT order (detail shows at the reveal)
+// Answer and item order are shuffled at game time.
 
 export const CATEGORIES = ['Literature', 'History', 'Geography', 'Pop Culture', 'Sports'];
 
-const q = (c, question, answer, ...wrong) => ({ c, q: question, a: answer, w: wrong });
+const q = (c, question, answer, ...wrong) => ({ c, type: 'choice', q: question, a: answer, w: wrong });
+const quote = (c, prompt, text, answer, ...wrong) => ({ c, type: 'choice', q: prompt, quote: text, a: answer, w: wrong });
+const num = (c, question, answer, scale, unit = '') => ({ c, type: 'number', q: question, a: answer, scale, unit });
+const order = (c, question, dir, ...items) => ({ c, type: 'order', q: question, dir, items });
 
 export const QUESTIONS = [
   // ── Literature ──────────────────────────────────────────────
@@ -121,4 +130,70 @@ export const QUESTIONS = [
   q('Sports', 'College football\'s "Iron Bowl" is played between Alabama and which school?', 'Auburn', 'LSU', 'Tennessee', 'Georgia'),
   q('Sports', 'Including both end zones, how long is an NFL field?', '120 yards', '100 yards', '110 yards', '130 yards'),
   q('Sports', 'Who threw the pass to Dwight Clark for "The Catch" in the 1982 NFC Championship?', 'Joe Montana', 'Steve Young', 'Dan Fouts', 'Roger Staubach'),
+  // ── Closest number wins ─────────────────────────────────────
+  num('Literature', 'In what year was "A Christmas Carol" published?', 1843, 40),
+  num('Literature', 'In what year was "The Hobbit" published?', 1937, 40),
+  num('Literature', 'In what year was "The Grapes of Wrath" published?', 1939, 40),
+  num('Literature', 'How many books are in C.S. Lewis\'s "Chronicles of Narnia"?', 7, 5, 'books'),
+  num('History', 'In what year did the Titanic sink?', 1912, 30),
+  num('History', 'In what year did East Germany begin building the Berlin Wall?', 1961, 30),
+  num('History', 'In what year was the Battle of Gettysburg?', 1863, 30),
+  num('History', 'In what year was Joan of Arc burned at the stake?', 1431, 120),
+  num('Geography', 'How tall is Mount Everest, in feet?', 29032, 8000, 'feet'),
+  num('Geography', 'How many countries are in Africa?', 54, 25, 'countries'),
+  num('Geography', 'How many U.S. states share a border with Canada?', 13, 10, 'states'),
+  num('Pop Culture', 'In what year was the first "Star Wars" film released?', 1977, 25),
+  num('Pop Culture', 'How many Academy Awards did "Titanic" win?', 11, 8, 'Oscars'),
+  num('Pop Culture', 'How many seasons did the U.S. version of "The Office" run?', 9, 6, 'seasons'),
+  num('Sports', 'How many points did Kobe Bryant score in his famous 2006 game against Toronto?', 81, 40, 'points'),
+  num('Sports', 'How many NBA championships did Bill Russell win as a player?', 11, 8, 'titles'),
+  num('Sports', 'In what year was the first Super Bowl played?', 1967, 30),
+  num('Sports', 'How many teams are in the NFL?', 32, 12, 'teams'),
+
+  // ── Who wrote it? ───────────────────────────────────────────
+  quote('Literature', 'Who wrote it?', 'It was the best of times, it was the worst of times…', 'Charles Dickens', 'Victor Hugo', 'Leo Tolstoy', 'Jane Austen'),
+  quote('Literature', 'Who wrote it?', 'Marley was dead: to begin with.', 'Charles Dickens', 'Thomas Hardy', 'Wilkie Collins', 'Anthony Trollope'),
+  quote('Literature', 'Who wrote it?', 'In a hole in the ground there lived a hobbit.', 'J.R.R. Tolkien', 'C.S. Lewis', 'Lewis Carroll', 'T.H. White'),
+  quote('Literature', 'Who wrote it?', 'All that is gold does not glitter, not all those who wander are lost.', 'J.R.R. Tolkien', 'Alfred, Lord Tennyson', 'C.S. Lewis', 'Robert Frost'),
+  quote('Literature', 'Who wrote it?', 'There was a boy called Eustace Clarence Scrubb, and he almost deserved it.', 'C.S. Lewis', 'Roald Dahl', 'J.R.R. Tolkien', 'Kenneth Grahame'),
+  quote('Literature', 'Who wrote it?', 'It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.', 'Jane Austen', 'Charlotte Brontë', 'George Eliot', 'Elizabeth Gaskell'),
+  quote('Literature', 'Who wrote it?', 'Call me Ishmael.', 'Herman Melville', 'Nathaniel Hawthorne', 'Mark Twain', 'Jack London'),
+  quote('Literature', 'Who wrote it?', 'Happy families are all alike; every unhappy family is unhappy in its own way.', 'Leo Tolstoy', 'Fyodor Dostoevsky', 'Anton Chekhov', 'Ivan Turgenev'),
+  quote('Literature', 'Who wrote it?', 'Pain and suffering are always inevitable for a large intelligence and a deep heart.', 'Fyodor Dostoevsky', 'Leo Tolstoy', 'Franz Kafka', 'Friedrich Nietzsche'),
+  quote('Literature', 'Who wrote it?', 'The world breaks every one and afterward many are strong at the broken places.', 'Ernest Hemingway', 'F. Scott Fitzgerald', 'John Steinbeck', 'William Faulkner'),
+  quote('Literature', 'Who wrote it?', 'And now that you don\'t have to be perfect, you can be good.', 'John Steinbeck', 'Ernest Hemingway', 'Harper Lee', 'Willa Cather'),
+  quote('Literature', 'Who wrote it?', 'I\'m not afraid of storms, for I\'m learning how to sail my ship.', 'Louisa May Alcott', 'Jane Austen', 'Emily Dickinson', 'L.M. Montgomery'),
+  quote('Literature', 'Who wrote it?', 'Whatever our souls are made of, his and mine are the same.', 'Emily Brontë', 'Charlotte Brontë', 'Jane Austen', 'Mary Shelley'),
+  quote('Pop Culture', 'Which film?', 'Here\'s looking at you, kid.', 'Casablanca', 'The Maltese Falcon', 'Gone with the Wind', 'Citizen Kane'),
+  quote('Pop Culture', 'Which film?', 'Frankly, my dear, I don\'t give a damn.', 'Gone with the Wind', 'Casablanca', 'The Philadelphia Story', 'Wuthering Heights'),
+
+  // ── Put them in order ───────────────────────────────────────
+  order('History', 'Put these events in order.', 'Earliest first',
+    ['Fall of Constantinople', '1453'], ['Luther\'s 95 Theses', '1517'], ['Defeat of the Spanish Armada', '1588'], ['Jamestown founded', '1607']),
+  order('History', 'Put these presidents in the order they took office.', 'Earliest first',
+    ['Andrew Jackson', '1829'], ['James K. Polk', '1845'], ['Ulysses S. Grant', '1869'], ['Grover Cleveland', '1885']),
+  order('History', 'Put these Cold War events in order.', 'Earliest first',
+    ['Sputnik launched', '1957'], ['Cuban Missile Crisis', '1962'], ['Apollo 11 Moon landing', '1969'], ['Watergate break-in', '1972']),
+  order('History', 'Put these moments in American history in order.', 'Earliest first',
+    ['Louisiana Purchase', '1803'], ['Mexican–American War begins', '1846'], ['Transcontinental Railroad completed', '1869'], ['Spanish–American War', '1898']),
+  order('Literature', 'Put these novels in order of publication.', 'Earliest first',
+    ['Pride and Prejudice', '1813'], ['A Tale of Two Cities', '1859'], ['The Brothers Karamazov', '1880'], ['The Great Gatsby', '1925']),
+  order('Literature', 'Put these novels in order of publication.', 'Earliest first',
+    ['The Sun Also Rises', '1926'], ['Of Mice and Men', '1937'], ['The Lion, the Witch and the Wardrobe', '1950'], ['The Fellowship of the Ring', '1954']),
+  order('Literature', 'Put these Dickens novels in order of publication.', 'Earliest first',
+    ['Oliver Twist', '1838'], ['A Christmas Carol', '1843'], ['David Copperfield', '1850'], ['Great Expectations', '1861']),
+  order('Geography', 'Put these countries in order by land area.', 'Largest first',
+    ['Russia', '6.6M sq mi'], ['Canada', '3.9M sq mi'], ['China', '3.7M sq mi'], ['Brazil', '3.3M sq mi']),
+  order('Geography', 'Put these countries in order by population.', 'Largest first',
+    ['India', '1.4 billion+'], ['China', '1.4 billion'], ['United States', '340 million'], ['Indonesia', '280 million']),
+  order('Geography', 'Put these capitals in order from north to south.', 'Northernmost first',
+    ['Oslo', '59.9° N'], ['Berlin', '52.5° N'], ['Rome', '41.9° N'], ['Cairo', '30.0° N']),
+  order('Pop Culture', 'Put these films in order of release.', 'Earliest first',
+    ['The Wizard of Oz', '1939'], ['Psycho', '1960'], ['Jaws', '1975'], ['Titanic', '1997']),
+  order('Pop Culture', 'Put these albums in order of release.', 'Earliest first',
+    ['Please Please Me (The Beatles)', '1963'], ['Led Zeppelin', '1969'], ['Thriller', '1982'], ['Nevermind', '1991']),
+  order('Sports', 'Put these in order.', 'Earliest first',
+    ['NFL founded', '1920'], ['NBA founded', '1946'], ['First Super Bowl', '1967'], ['Michael Jordan drafted', '1984']),
+  order('Sports', 'Put these players in order by career NBA points.', 'Most first',
+    ['LeBron James', '40,000+'], ['Kareem Abdul-Jabbar', '38,387'], ['Karl Malone', '36,928'], ['Kobe Bryant', '33,643']),
 ];

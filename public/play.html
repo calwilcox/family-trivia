@@ -37,6 +37,25 @@
   .ans { width: 100%; text-align: left; padding: 15px 16px; font-size: 20px; font-weight: 500; min-height: 62px; transition: opacity .2s, background .2s, color .2s, transform .08s; }
   .ans .letter { font-size: 26px; }
   .ans:active { transform: translateY(1px); }
+  .kicker { color: var(--cat, var(--accent)); font-size: 14px; }
+  .pquote { margin: 0; font-family: var(--display); font-style: italic; font-weight: 500; font-size: 26px; line-height: 1.18; }
+  .pquote::before { content: '“'; color: var(--cat); }
+  .pquote::after { content: '”'; color: var(--cat); }
+  .numform { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+  .numinput { width: 100%; font-family: var(--display); font-size: 46px; font-weight: 700; padding: 6px 4px; border-bottom-width: 2px; border-bottom-color: var(--cat); }
+  .numform .btn { width: 100%; font-size: 20px; padding: 14px; }
+  .mynum { display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 2px; }
+  .mynum strong { font-family: var(--display); font-size: 48px; line-height: 1.05; }
+  .ord { position: relative; }
+  .ord .badge { margin-left: auto; font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--cat); min-width: 1.6em; text-align: right; }
+  .ord.chosen { background: var(--paper-2); border-color: var(--cat); }
+  .ord.locked-in { opacity: .85; }
+  .order-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 4px; }
+  .order-actions .btn { padding: 13px; font-size: 17px; }
+  .mini-seq { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; text-align: left; }
+  .mini-seq .rk { font-family: var(--display); font-weight: 700; color: var(--cat); width: 1.8em; }
+  .mini-seq li.hit > span:nth-child(2) { font-weight: 700; }
+  .mini-seq li.hit .rk::after { content: ' ✓'; color: var(--emerald); font-family: var(--serif); font-size: .8em; }
   .locked { text-align: center; color: var(--muted); font-style: italic; min-height: 1.3em; }
 
   .verdict { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 0 34px; width: 100%; border-radius: 4px; color: #fff; animation: fade-up .45s ease-out both; }
@@ -86,6 +105,9 @@ if (!id) {
 }
 
 let state = null, renderKey = '', deadlineLocal = 0, pending = null, editingName = false, autoJoinTried = false;
+// Drafts for the current question (number being typed, items tapped so far), reset on each new question.
+let draftFor = null, numDraft = '', orderPick = [], formError = '';
+const fmtNum = (n, unit) => unit ? Number(n).toLocaleString() : String(n);
 
 // ── Connection, with a watchdog for phones that went to sleep ──
 let es = null, lastSeen = Date.now();
@@ -125,7 +147,9 @@ function render() {
   const s = state;
   if (!s) return;
   // Skip re-rendering when nothing this player can see has changed (keeps taps from being swallowed).
-  const keyObj = { ...s, question: s.question ? { ...s.question, remainingMs: 0 } : null, pending, editingName };
+  if (s.question && draftFor !== s.question.index) { draftFor = s.question.index; numDraft = ''; orderPick = []; formError = ''; }
+  const keyObj = { ...s, question: s.question ? { ...s.question, remainingMs: 0 } : null, pending, editingName, orderPick, formError };
+  if (s.phase === 'question') delete keyObj.playerCount; // someone joining shouldn't wipe a half-typed answer
   const key = JSON.stringify(keyObj);
   if (key === renderKey) return;
   renderKey = key;
@@ -151,38 +175,115 @@ function render() {
   if (s.phase === 'question') {
     const q = s.question;
     const mine = pending ?? s.myAnswer;
-    app.innerHTML = `${bar}
+    const head = `${bar}
       <div class="meta"><span class="sc">Question</span><span class="num">${roman(q.index)}</span><span class="tag-cat" style="margin-left:6px">${esc(q.category)}</span></div>
       <div class="timer-track"><div class="timer-fill" id="tfill"></div></div>
-      <div class="qtext">${esc(q.text)}</div>
-      <div class="answers">
-        ${q.options.map((o, i) => `
-          <button class="card answer ans opt-${i} ${mine == null ? '' : (mine === i ? 'picked' : 'dim')}" data-i="${i}" ${mine == null ? '' : 'disabled'}>
-            <span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span>
-          </button>`).join('')}
-      </div>
-      <div class="locked">${mine == null ? '' : 'Your answer is in. Waiting on the others…'}</div>`;
-    app.querySelectorAll('.ans').forEach(b => b.onclick = () => answer(Number(b.dataset.i)));
+      ${q.quote
+        ? `<div class="kicker sc">${esc(q.text)}</div><blockquote class="pquote">${esc(q.quote)}</blockquote>`
+        : `<div class="qtext">${esc(q.text)}</div>`}`;
+    const waiting = `<div class="locked">${mine == null ? esc(formError) : 'Your answer is in. Waiting on the others…'}</div>`;
+
+    if (q.type === 'number') {
+      app.innerHTML = `${head}
+        <div class="answers">
+          ${mine == null ? `
+            <form id="numform" class="numform">
+              <div class="kicker sc">Closest guess wins</div>
+              <input id="num" class="numinput" inputmode="decimal" autocomplete="off" placeholder="Your guess" value="${esc(numDraft)}">
+              ${q.unit ? `<div class="it muted">in ${esc(q.unit)}</div>` : ''}
+              <button class="btn accent" type="submit">Lock in</button>
+            </form>` : `
+            <div class="card mynum"><span class="sc muted">Your guess</span><strong>${fmtNum(mine, q.unit)}</strong>${q.unit ? `<span class="it muted">${esc(q.unit)}</span>` : ''}</div>`}
+        </div>${waiting}`;
+      const input = $('#num');
+      if (input) {
+        input.oninput = () => { numDraft = input.value; };
+        $('#numform').onsubmit = e => {
+          e.preventDefault();
+          const n = Number(input.value.replace(/[,\s]/g, ''));
+          if (input.value.trim() === '' || !Number.isFinite(n)) { formError = 'Please enter a number.'; render(); return; }
+          formError = '';
+          answer(n);
+        };
+      }
+    } else if (q.type === 'order') {
+      const done = mine != null;
+      const seq = done ? mine : orderPick;
+      app.innerHTML = `${head}
+        <div class="kicker sc" style="color:var(--cat)">${esc(q.dir)} · tap in order</div>
+        <div class="answers">
+          ${q.options.map((o, i) => {
+            const pos = seq.indexOf(i);
+            return `<button class="card answer ans ord opt-${i} ${pos >= 0 ? 'chosen' : ''} ${done ? 'locked-in' : ''}" data-i="${i}" ${done ? 'disabled' : ''}>
+              <span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span>
+              <span class="badge">${pos >= 0 ? roman(pos + 1) : ''}</span>
+            </button>`;
+          }).join('')}
+          ${done ? '' : `<div class="order-actions">
+            <button class="btn ghost" id="clear" ${orderPick.length ? '' : 'disabled'}>Clear</button>
+            <button class="btn accent" id="lock" ${orderPick.length === 4 ? '' : 'disabled'}>Lock in order</button>
+          </div>`}
+        </div>${waiting}`;
+      app.querySelectorAll('.ord').forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.i);
+        const pos = orderPick.indexOf(i);
+        if (pos >= 0) orderPick = orderPick.slice(0, pos); // tap again to undo from here on
+        else orderPick = [...orderPick, i];
+        if (orderPick.length === 3) orderPick.push([0, 1, 2, 3].find(x => !orderPick.includes(x))); // last one is implied
+        if (navigator.vibrate) navigator.vibrate(10);
+        render();
+      });
+      const clear = $('#clear'), lock = $('#lock');
+      if (clear) clear.onclick = () => { orderPick = []; render(); };
+      if (lock) lock.onclick = () => answer([...orderPick]);
+    } else {
+      app.innerHTML = `${head}
+        <div class="answers">
+          ${q.options.map((o, i) => `
+            <button class="card answer ans opt-${i} ${mine == null ? '' : (mine === i ? 'picked' : 'dim')}" data-i="${i}" ${mine == null ? '' : 'disabled'}>
+              <span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span>
+            </button>`).join('')}
+        </div>${waiting}`;
+      app.querySelectorAll('.ans').forEach(b => b.onclick = () => answer(Number(b.dataset.i)));
+    }
   }
 
   if (s.phase === 'reveal') {
     const q = s.question, r = s.result;
     const answered = s.myAnswer != null;
-    const label = r.correct ? 'Correct.' : (answered ? 'Not quite.' : 'Time ran out.');
+    let label, good, extra = '';
+    if (!answered) { label = 'Time ran out.'; good = false; }
+    else if (q.type === 'number') {
+      label = r.err === 0 ? 'Spot on.' : r.closest ? 'Closest guess!' : r.gain >= 700 ? 'Very close.' : r.gain > 0 ? 'In the neighborhood.' : 'Not close.';
+      good = r.gain >= 500 || r.closest;
+    } else if (q.type === 'order') {
+      label = r.inPlace === 4 ? 'Perfect order.' : ['None in place.', 'One in place.', 'Two in place.', 'Three in place.'][r.inPlace];
+      good = r.inPlace >= 2;
+    } else { label = r.correct ? 'Correct.' : 'Not quite.'; good = r.correct; }
+
+    if (q.type === 'number') {
+      extra = `<div class="correct-was">The answer was <strong>${fmtNum(q.answer, q.unit)}</strong>${q.unit ? ' ' + esc(q.unit) : ''}
+        ${answered && r.err ? `<br><span class="it muted">You said ${fmtNum(s.myAnswer, q.unit)}, off by ${fmtNum(r.err, q.unit)}</span>` : ''}</div>`;
+    } else if (q.type === 'order') {
+      extra = `<ol class="toc mini-seq">${q.correctOrder.map((opt, pos) => `
+        <li class="${answered && s.myAnswer[pos] === opt ? 'hit' : ''}"><span class="rk">${roman(pos + 1)}</span><span>${esc(q.options[opt])}</span><span class="leader"></span><span class="it muted">${esc(q.details[opt])}</span></li>`).join('')}</ol>`;
+    } else if (!r.correct) {
+      extra = `<div class="correct-was">The answer was <strong>${esc(q.options[q.correct])}</strong></div>`;
+    }
     app.innerHTML = `${bar}
       <div class="center">
-        <div class="verdict ${r.correct ? 'good' : 'bad'}">
+        <div class="verdict ${good ? 'good' : 'bad'}">
           <div class="label">${label}</div>
           <div class="big">+${r.gain}</div>
           ${s.me.streak >= 2 ? `<div class="it"><span class="ornament">✦</span> ${s.me.streak} in a row</div>` : ''}
         </div>
-        ${r.correct ? '' : `<div class="correct-was">The answer was <strong>${esc(q.options[q.correct])}</strong></div>`}
+        ${extra}
         <div class="stat">
           <div><strong>${ordinal(s.me.rank)}</strong><span class="sc">place</span></div>
           <div><strong>${s.me.score.toLocaleString()}</strong><span class="sc">points</span></div>
         </div>
       </div>`;
-    if (navigator.vibrate) navigator.vibrate(r.correct ? 40 : [30, 60, 30]);
+    if (navigator.vibrate) navigator.vibrate(good ? 40 : [30, 60, 30]);
   }
 
   if (s.phase === 'final') {
@@ -233,17 +334,16 @@ function wireJoin() {
   };
 }
 
-async function answer(i) {
+async function answer(value) {
   if (pending != null || state.myAnswer != null) return;
-  pending = i;
+  pending = value;
   if (navigator.vibrate) navigator.vibrate(15);
   render();
-  const res = await post('/api/answer', { id, choice: i });
+  const res = await post('/api/answer', { id, answer: value });
   if (!res.ok && res.error !== 'Already answered') {
     pending = null;
+    formError = res.error || 'Could not send answer';
     render();
-    const el = document.querySelector('.locked');
-    if (el) el.textContent = res.error || 'Could not send answer';
   }
 }
 

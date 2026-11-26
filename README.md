@@ -2,7 +2,14 @@
 
 Trivia for family game night. One shared screen (TV or laptop) shows the questions, and everyone answers on their own phone.
 
-Categories: Literature, History, Geography, Pop Culture, and Sports (basketball and football). That's 104 questions, aimed at a smart crowd: not trivial, not obscure.
+Categories: Literature, History, Geography, Pop Culture, and Sports (basketball and football). That's 151 questions, aimed at a smart crowd: not trivial, not obscure.
+
+Four kinds of question, mixed together (about a third of each game is one of the last three):
+
+- **Multiple choice:** pick one of four.
+- **Who wrote it?:** a famous line, and you name the author (or the film).
+- **Closest number wins:** type a number on your phone, such as a year, a height, or a count.
+- **Put them in order:** tap four items on your phone in order, such as earliest first or largest first.
 
 The look is editorial and literary: Garamond type on white, with deliberate pops of color. Each category has its own jewel tone, answers have colored letter tiles, and the lobby is a crimson title page. Questions are numbered in roman numerals, and the standings are set like a table of contents.
 
@@ -43,8 +50,12 @@ Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quic
 
 1. Everyone scans the QR code and enters a name.
 2. On the host screen, pick the categories, the number of questions per category, and the seconds to answer. Then press **Begin**.
-3. Each question reveals once everyone has answered or time runs out. Press **Space** (or →, or **Next question**) to continue.
-4. Scoring: a correct answer earns 500 to 1,000 points. The faster you answer, the more you get. Three right in a row earns a ✦ by your name.
+3. Each question reveals once everyone has answered or time runs out. Press **Space** (or →, or **Next question**) to continue. Number and order questions get 10 extra seconds.
+4. Scoring:
+   - **Multiple choice and quotes:** 500 for a right answer, plus up to 500 more for answering fast.
+   - **Closest number:** up to 1,000 points, more the closer you are. An exact answer earns 1,250, and the closest guess in the room gets +200.
+   - **Order:** 250 for each item in the right place, so a perfect order earns 1,000.
+   - Three right in a row earns a ✦ by your name.
 5. At the end, **Another round** keeps the same players and uses questions you haven't seen yet.
 
 Other details:
@@ -56,13 +67,26 @@ Other details:
 
 ## Adding questions
 
-Edit `questions.js`. Each line is a category, the question, the correct answer, and three wrong answers:
+Edit `questions.js`. There's one helper for each kind of question:
 
 ```js
+// Multiple choice: category, question, right answer, three wrong answers
 q('History', 'Which city was the first U.S. capital under the Constitution?', 'New York City', 'Philadelphia', 'Boston', 'Baltimore'),
+
+// Who wrote it: category, prompt, the quote, right answer, three wrong answers
+quote('Literature', 'Who wrote it?', 'Call me Ishmael.', 'Herman Melville', 'Nathaniel Hawthorne', 'Mark Twain', 'Jack London'),
+
+// Closest number: category, question, answer, scale, unit
+// (scale = how far off earns zero; leave the unit off for years)
+num('History', 'In what year did the Titanic sink?', 1912, 30),
+num('Geography', 'How tall is Mount Everest, in feet?', 29032, 8000, 'feet'),
+
+// Order: category, question, direction, then four [item, detail] pairs in the CORRECT order
+order('Pop Culture', 'Put these films in order of release.', 'Earliest first',
+  ['The Wizard of Oz', '1939'], ['Psycho', '1960'], ['Jaws', '1975'], ['Titanic', '1997']),
 ```
 
-Answer order is shuffled on screen. To add a new category, add its name to `CATEGORIES`.
+Answer and item order are shuffled on screen. To add a new category, add its name to `CATEGORIES`.
 
 ## Troubleshooting
 

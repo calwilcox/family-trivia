@@ -76,6 +76,33 @@
   .answered .who span { transition: color .25s; }
   .answered .who span.yes { color: var(--ink); text-decoration: underline; text-decoration-color: var(--cat); text-decoration-thickness: 2px; text-underline-offset: .25em; }
 
+  /* New question types */
+  .q-body .kicker { color: var(--cat); font-size: clamp(14px, 1.3vw, 24px); }
+  .quote { font-family: var(--display); font-style: italic; font-weight: 500; font-size: clamp(30px, 3.7vw, 76px); line-height: 1.12; margin: 0; max-width: 30ch; text-wrap: balance; position: relative; }
+  .quote::before { content: '“'; position: absolute; left: -.55em; top: -.28em; font-size: 2.4em; color: var(--cat); font-style: normal; line-height: 1; }
+  .quote::after { content: '”'; color: var(--cat); }
+  .q-body.small { flex: 0 0 auto; padding: 1vw 2vw 1.4vw; }
+  .q-body.small h1 { font-size: clamp(22px, 2.4vw, 46px); }
+  .q-body.small .quote { font-size: clamp(22px, 2.5vw, 48px); }
+  .numbox { display: flex; align-items: center; justify-content: center; gap: .7em; padding: 2vw; font-size: clamp(20px, 2.2vw, 42px); font-family: var(--display); font-weight: 600; border-top: 4px solid var(--cat); }
+  .numbox .pen { color: var(--cat); font-size: 1.2em; }
+  .order-hint { text-align: center; margin-top: .9vw; font-size: clamp(14px, 1.3vw, 24px); }
+  .big-answer { display: flex; align-items: baseline; justify-content: center; gap: .6em; margin-bottom: 1.2vw; }
+  .big-answer strong { font-family: var(--display); font-size: clamp(54px, 6.4vw, 130px); line-height: 1; color: var(--cat); }
+  .big-answer .it { font-size: clamp(18px, 1.8vw, 34px); color: var(--ink-2); }
+  .guesses { display: flex; flex-direction: column; gap: .3vw; font-size: clamp(15px, 1.45vw, 28px); overflow: hidden; }
+  .guesses li { animation: fade-up .4s ease-out both; padding: .1em .5em; margin: 0 -.5em; border-radius: 3px; }
+  .guesses .nm { font-family: var(--display); font-weight: 600; }
+  .guesses .guess { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+  .guesses .off { color: var(--muted); font-size: .8em; min-width: 7em; }
+  .guesses li.closest { background: #e9f4ef; }
+  .tag-cat.bonus { --cat: var(--emerald); font-size: .65em; }
+  .seq { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7vw; }
+  .seq li { padding: .8vw 1.3vw; font-size: clamp(18px, 1.9vw, 36px); animation: fade-up .45s ease-out both; }
+  .seq .pos { font-family: var(--display); font-weight: 700; color: var(--cat); width: 1.8em; }
+  .seq .label { font-weight: 500; }
+  .seq .detail { margin-left: auto; color: var(--ink-2); font-size: .85em; }
+
   /* Reveal */
   .reveal { flex: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) 1px minmax(0, 1fr); gap: 2.6vw; min-height: 0; margin-top: 1.2vw; }
   .reveal .left { display: flex; flex-direction: column; min-height: 0; }
@@ -289,13 +316,35 @@ function meta(q, withTimer) {
   </div>`;
 }
 
+// Years read best without a comma (1843), counts with one (29,032).
+const fmtNum = (n, unit) => unit ? Number(n).toLocaleString() : String(n);
+
+function questionBody(q, small) {
+  if (q.quote) return `<div class="q-body ${small ? 'small' : ''}">
+      <div class="kicker sc">${esc(q.text)}</div>
+      <blockquote class="quote">${esc(q.quote)}</blockquote>
+    </div>`;
+  return `<div class="q-body ${small ? 'small' : ''}">
+      ${small ? '' : '<div class="ornament">❧</div>'}
+      <h1>${esc(q.text)}</h1>
+      ${q.type === 'number' && !small ? '<div class="kicker sc">Closest guess wins</div>' : ''}
+      ${q.type === 'order' ? `<div class="kicker sc">${esc(q.dir)}</div>` : ''}
+    </div>`;
+}
+
+function answerArea(q) {
+  if (q.type === 'number') return `<div class="numbox card"><span class="pen">✎</span>Type a number on your phone${q.unit ? ` <span class="it muted">(in ${esc(q.unit)})</span>` : ''}</div>`;
+  if (q.type === 'order') return optionCards({ ...q, correct: undefined }) + `<div class="order-hint it muted">Tap them on your phone in order: ${esc(q.dir.toLowerCase())}.</div>`;
+  return optionCards(q);
+}
+
 function question(s) {
   const q = s.question;
   const seated = s.players.filter(p => p.online || p.answered);
   return `
     ${meta(q, true)}
-    <div class="q-body"><div class="ornament">❧</div><h1 class="ink-in">${esc(q.text)}</h1></div>
-    ${optionCards(q)}
+    ${questionBody(q)}
+    ${answerArea(q)}
     <div class="answered">
       <span class="tally">${s.answeredCount} of ${seated.length} have answered</span>
       <span class="who">${seated.map(p => `<span class="${p.answered ? 'yes' : ''}">${esc(p.name)}</span>`).join('')}</span>
@@ -305,14 +354,12 @@ function question(s) {
 function reveal(s) {
   const q = s.question;
   const last = q.index === q.total;
-  const nRight = s.players.filter(p => p.correct).length;
   return `
     ${meta(q, false)}
     <section class="reveal">
       <div class="left">
-        <div class="q-body"><h1>${esc(q.text)}</h1></div>
-        ${optionCards(q, s.counts)}
-        <div class="answered"><span class="tally">${nRight} of ${s.players.length} answered correctly.</span></div>
+        ${questionBody(q, true)}
+        ${revealArea(s)}
       </div>
       <div class="vrule"></div>
       <div class="board">
@@ -332,6 +379,40 @@ function reveal(s) {
         </div>
       </div>
     </section>`;
+}
+
+function revealArea(s) {
+  const q = s.question;
+  if (q.type === 'number') {
+    const guesses = s.players.filter(p => p.answered && p.result).sort((a, b) => a.result.err - b.result.err);
+    return `
+      <div class="big-answer"><span class="sc muted">The answer</span><strong>${fmtNum(q.answer, q.unit)}</strong>${q.unit ? `<span class="it">${esc(q.unit)}</span>` : ''}</div>
+      <ol class="toc guesses">${guesses.length ? guesses.map((p, i) => `
+        <li class="${p.result.closest ? 'closest' : ''}" style="animation-delay:${i * 45}ms">
+          <span class="nm">${esc(p.name)}</span>
+          <span class="leader"></span>
+          <span class="guess">${fmtNum(p.result.guess, q.unit)}</span>
+          <span class="off it">${p.result.err === 0 ? 'exactly!' : 'off by ' + fmtNum(p.result.err, q.unit)}</span>
+          ${p.result.closest ? '<span class="tag-cat bonus">Closest</span>' : ''}
+        </li>`).join('') : '<li class="it muted">Nobody guessed.</li>'}
+      </ol>`;
+  }
+  if (q.type === 'order') {
+    const perfect = s.players.filter(p => p.correct).length;
+    return `
+      <ol class="seq">${q.correctOrder.map((opt, pos) => `
+        <li class="card answer opt-${opt}" style="animation-delay:${pos * 120}ms">
+          <span class="pos">${roman(pos + 1)}</span>
+          <span class="letter">${LETTERS[opt]}</span>
+          <span class="label">${esc(q.options[opt])}</span>
+          <span class="detail it">${esc(q.details[opt])}</span>
+        </li>`).join('')}
+      </ol>
+      <div class="answered"><span class="tally">${perfect} of ${s.players.length} had the order exactly right.</span></div>`;
+  }
+  const nRight = s.players.filter(p => p.correct).length;
+  return `${optionCards(q, s.counts)}
+      <div class="answered"><span class="tally">${nRight} of ${s.players.length} answered correctly.</span></div>`;
 }
 
 function final(s) {

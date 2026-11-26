@@ -37,17 +37,20 @@ QRCode.toString(JOIN_URL, { type: 'svg', margin: 1, color: { dark: '#1e1b17', li
 // ── Game state ───────────────────────────────────────────────
 const players = new Map(); // id -> { id, name, score, answer, lastGain, lastCorrect, streak }
 const clients = new Set(); // { res, role: 'host'|'player', id }
-const usedQuestions = new Set(); // question text, so "play again" serves fresh questions
+const usedQuestions = new Set(); // question keys, so "play again" serves fresh questions
+const qKey = x => [x.q, x.quote || '', x.items ? x.items.map(i => i[0]).join('/') : ''].join('|');
+const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order, and quote questions
 
 const game = {
   phase: 'lobby', // lobby | question | reveal | final
   settings: { categories: [...CATEGORIES], perCategory: 4, seconds: 20 },
   deck: [],
   index: -1,
-  current: null, // { c, q, options, correct }
+  current: null, // { type, c, q, quote, options, correct | answer, scale, unit | dir, details, correctOrder }
   startedAt: 0,
   deadline: 0,
   timer: null,
+  qSeconds: 20, // this question's time limit
   counts: [0, 0, 0, 0],
 };
 
@@ -63,9 +66,15 @@ const shuffle = arr => {
 function buildDeck() {
   const { categories, perCategory } = game.settings;
   const piles = categories.map(cat => {
-    let pool = QUESTIONS.filter(q => q.c === cat && !usedQuestions.has(q.q));
+    let pool = QUESTIONS.filter(q => q.c === cat && !usedQuestions.has(qKey(q)));
     if (pool.length < perCategory) pool = QUESTIONS.filter(q => q.c === cat); // recycle if exhausted
-    return shuffle(pool).slice(0, perCategory);
+    // Mix in the new question types: about a third of each category's questions.
+    const special = shuffle(pool.filter(isSpecial));
+    const plain = shuffle(pool.filter(q => !isSpecial(q)));
+    const want = Math.min(special.length, Math.ceil(perCategory / 3));
+    const picked = [...special.slice(0, want), ...plain.slice(0, perCategory - want)];
+    if (picked.length < perCategory) picked.push(...special.slice(want, want + perCategory - picked.length));
+    return shuffle(picked);
   });
   // Deal round-robin from shuffled category order so categories alternate.
   const deck = [];
@@ -96,15 +105,30 @@ function startQuestion() {
   game.index += 1;
   if (game.index >= game.deck.length) return finish();
   const src = game.deck[game.index];
-  usedQuestions.add(src.q);
-  const options = shuffle([src.a, ...src.w]);
-  game.current = { c: src.c, q: src.q, options, correct: options.indexOf(src.a) };
+  usedQuestions.add(qKey(src));
+  const cur = { type: src.type, c: src.c, q: src.q, quote: src.quote || null };
+  if (src.type === 'choice') {
+    cur.options = shuffle([src.a, ...src.w]);
+    cur.correct = cur.options.indexOf(src.a);
+  } else if (src.type === 'number') {
+    Object.assign(cur, { answer: src.a, scale: src.scale, unit: src.unit || '' });
+  } else if (src.type === 'order') {
+    const ranked = src.items.map((it, rank) => ({ label: it[0], detail: it[1], rank }));
+    let shown;
+    do { shown = shuffle(ranked); } while (shown.every((x, i) => x.rank === i)); // never show it already solved
+    cur.dir = src.dir;
+    cur.options = shown.map(x => x.label);
+    cur.details = shown.map(x => x.detail);
+    cur.correctOrder = [...shown.keys()].sort((a, b) => shown[a].rank - shown[b].rank); // option indexes, first to last
+  }
+  game.current = cur;
   game.counts = [0, 0, 0, 0];
-  for (const p of players.values()) { p.answer = null; p.lastGain = 0; p.lastCorrect = false; }
+  for (const p of players.values()) { p.answer = null; p.lastGain = 0; p.lastCorrect = false; p.result = null; }
   game.phase = 'question';
+  game.qSeconds = game.settings.seconds + (cur.type === 'choice' ? 0 : 10); // typing and ordering take longer
   game.startedAt = Date.now();
-  game.deadline = game.startedAt + game.settings.seconds * 1000;
-  game.timer = setTimeout(reveal, game.settings.seconds * 1000 + 300);
+  game.deadline = game.startedAt + game.qSeconds * 1000;
+  game.timer = setTimeout(reveal, game.qSeconds * 1000 + 300);
   broadcast();
   scheduleBots();
 }
@@ -132,42 +156,89 @@ function removeBots() {
 
 function scheduleBots() {
   const index = game.index;
-  const limit = game.settings.seconds * 1000;
+  const limit = game.qSeconds * 1000;
   for (const p of players.values()) {
     if (!p.bot) continue;
-    const delay = 1200 + Math.random() * limit * 0.7;
+    const cur = game.current;
+    const delay = (cur.type === 'choice' ? 1200 : 3000) + Math.random() * limit * 0.6;
     setTimeout(() => {
       if (game.phase !== 'question' || game.index !== index || !players.has(p.id) || p.answer) return;
-      const right = Math.random() < p.skill;
-      const wrong = [0, 1, 2, 3].filter(i => i !== game.current.correct);
-      recordAnswer(p, right ? game.current.correct : wrong[Math.floor(Math.random() * 3)]);
+      let value;
+      if (cur.type === 'choice') {
+        const wrong = [0, 1, 2, 3].filter(i => i !== cur.correct);
+        value = Math.random() < p.skill ? cur.correct : wrong[Math.floor(Math.random() * 3)];
+      } else if (cur.type === 'number') {
+        const noise = (Math.random() + Math.random() - 1) * cur.scale * (1.15 - p.skill);
+        value = Math.round(cur.answer + noise);
+      } else {
+        value = [...cur.correctOrder];
+        const swaps = Math.random() < p.skill ? 0 : 1 + Math.floor(Math.random() * 2);
+        for (let k = 0; k < swaps; k++) { const i = Math.floor(Math.random() * 3); [value[i], value[i + 1]] = [value[i + 1], value[i]]; }
+      }
+      recordAnswer(p, value);
     }, delay);
   }
 }
 
-function recordAnswer(pl, choice) {
-  pl.answer = { choice, ms: Date.now() - game.startedAt };
-  game.counts[choice] += 1;
+// Check a submitted answer against the current question type. Returns undefined if invalid.
+function parseAnswer(raw) {
+  const t = game.current.type;
+  if (t === 'choice') return [0, 1, 2, 3].includes(raw) ? raw : undefined;
+  if (t === 'number') {
+    const n = Number(String(raw ?? '').replace(/[,\s]/g, ''));
+    return String(raw ?? '').trim() !== '' && Number.isFinite(n) && Math.abs(n) < 1e9 ? n : undefined;
+  }
+  if (t === 'order') {
+    const ok = Array.isArray(raw) && raw.length === 4 && [0, 1, 2, 3].every(i => raw.includes(i));
+    return ok ? raw.map(Number) : undefined;
+  }
+}
+
+function recordAnswer(pl, value) {
+  pl.answer = { value, ms: Date.now() - game.startedAt };
+  if (game.current.type === 'choice') game.counts[value] += 1;
   broadcast();
   maybeRevealEarly();
+}
+
+// Points for one player on the current question.
+//   choice: 500 for right, up to +500 more for speed
+//   number: up to 1,000 the closer you are (zero at `scale` away); exact = 1,250; closest guess +200
+//   order:  250 for each item in the right place (1,000 for perfect)
+function scoreFor(p, limit) {
+  const cur = game.current, a = p.answer;
+  if (!a) return { gain: 0, correct: false };
+  if (cur.type === 'choice') {
+    const ok = a.value === cur.correct;
+    return { gain: ok ? 500 + Math.round(500 * Math.max(0, 1 - a.ms / limit)) : 0, correct: ok };
+  }
+  if (cur.type === 'number') {
+    const err = Math.abs(a.value - cur.answer);
+    const gain = err === 0 ? 1250 : Math.round(1000 * Math.max(0, 1 - err / cur.scale));
+    return { gain, correct: err <= cur.scale * 0.1, err, guess: a.value };
+  }
+  const inPlace = a.value.filter((opt, pos) => cur.correctOrder[pos] === opt).length;
+  return { gain: inPlace * 250, correct: inPlace === 4, inPlace };
 }
 
 function reveal() {
   if (game.phase !== 'question') return;
   clearTimeout(game.timer);
-  const limit = game.settings.seconds * 1000;
+  const limit = game.qSeconds * 1000;
+  const results = new Map([...players.values()].map(p => [p.id, scoreFor(p, limit)]));
+  if (game.current.type === 'number') {
+    // Closest guess (or guesses, if tied) earns a bonus, as long as it scored at all.
+    const scored = [...results.values()].filter(r => r.err !== undefined && r.gain > 0);
+    const best = Math.min(...scored.map(r => r.err));
+    for (const r of scored) if (r.err === best) { r.closest = true; r.gain += 200; }
+  }
   for (const p of players.values()) {
-    const correct = p.answer && p.answer.choice === game.current.correct;
-    if (correct) {
-      const frac = Math.max(0, 1 - p.answer.ms / limit);
-      p.streak += 1;
-      p.lastGain = 500 + Math.round(500 * frac);
-    } else {
-      p.streak = 0;
-      p.lastGain = 0;
-    }
-    p.lastCorrect = Boolean(correct);
-    p.score += p.lastGain;
+    const r = results.get(p.id);
+    p.result = r;
+    p.lastGain = r.gain;
+    p.lastCorrect = r.correct;
+    p.streak = r.correct ? p.streak + 1 : 0;
+    p.score += r.gain;
   }
   game.phase = 'reveal';
   broadcast();
@@ -203,16 +274,26 @@ function maybeRevealEarly() {
 // ── Views ────────────────────────────────────────────────────
 function questionView(includeAnswer) {
   if (!game.current) return null;
-  return {
+  const cur = game.current;
+  const v = {
     index: game.index + 1,
     total: game.deck.length,
-    category: game.current.c,
-    text: game.current.q,
-    options: game.current.options,
-    seconds: game.settings.seconds,
+    category: cur.c,
+    type: cur.type,
+    text: cur.q,
+    quote: cur.quote,
+    options: cur.options,
+    dir: cur.dir,
+    unit: cur.unit,
+    seconds: game.qSeconds,
     remainingMs: Math.max(0, game.deadline - Date.now()),
-    correct: includeAnswer ? game.current.correct : undefined,
   };
+  if (includeAnswer) {
+    if (cur.type === 'choice') v.correct = cur.correct;
+    if (cur.type === 'number') v.answer = cur.answer;
+    if (cur.type === 'order') { v.correctOrder = cur.correctOrder; v.details = cur.details; }
+  }
+  return v;
 }
 
 function hostView() {
@@ -224,7 +305,7 @@ function hostView() {
     joinUrl: JOIN_URL,
     qr: JOIN_QR,
     categories: CATEGORIES,
-    available: Object.fromEntries(CATEGORIES.map(c => [c, QUESTIONS.filter(q => q.c === c && !usedQuestions.has(q.q)).length])),
+    available: Object.fromEntries(CATEGORIES.map(c => [c, QUESTIONS.filter(q => q.c === c && !usedQuestions.has(qKey(q))).length])),
     settings: game.settings,
     question: questionView(showAnswer),
     counts: showAnswer ? game.counts : undefined,
@@ -232,7 +313,7 @@ function hostView() {
     players: ranked().map(p => ({
       id: p.id, name: p.name, score: p.score, online: online.has(p.id), bot: Boolean(p.bot),
       answered: Boolean(p.answer), gain: p.lastGain, correct: p.lastCorrect, streak: p.streak,
-      rank: rankOf(p.id),
+      rank: rankOf(p.id), result: showAnswer ? p.result : undefined,
     })),
   };
 }
@@ -248,12 +329,12 @@ function playerView(id) {
   };
   if (game.phase === 'question') {
     view.question = questionView(false);
-    view.myAnswer = me.answer ? me.answer.choice : null;
+    view.myAnswer = me.answer ? me.answer.value : null;
   }
   if (game.phase === 'reveal') {
     view.question = questionView(true);
-    view.myAnswer = me.answer ? me.answer.choice : null;
-    view.result = { correct: me.lastCorrect, gain: me.lastGain };
+    view.myAnswer = me.answer ? me.answer.value : null;
+    view.result = me.result || { correct: false, gain: 0 };
   }
   if (game.phase === 'final') {
     view.podium = ranked().slice(0, 3).map(p => ({ name: p.name, score: p.score }));
@@ -357,15 +438,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && p === '/api/answer') {
-    const { id, choice } = await readJson(req);
+    const body = await readJson(req);
+    const id = body.id;
     const pl = players.get(id);
     if (!pl) return json(res, 404, { error: 'Not in the game' });
     if (game.phase !== 'question') return json(res, 409, { error: 'Too late' });
     if (pl.answer) return json(res, 409, { error: 'Already answered' });
-    if (![0, 1, 2, 3].includes(choice)) return json(res, 400, { error: 'Bad choice' });
+    const value = parseAnswer(body.answer ?? body.choice);
+    if (value === undefined) return json(res, 400, { error: game.current.type === 'number' ? 'Please enter a number' : 'Bad answer' });
     const ms = Date.now() - game.startedAt;
-    if (ms > game.settings.seconds * 1000 + 250) return json(res, 409, { error: 'Too late' });
-    recordAnswer(pl, choice);
+    if (ms > game.qSeconds * 1000 + 250) return json(res, 409, { error: 'Too late' });
+    recordAnswer(pl, value);
     return json(res, 200, { ok: true });
   }
 
