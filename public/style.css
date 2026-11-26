@@ -1,21 +1,33 @@
-/* Family Trivia: an editorial, literary look.
-   Cream paper, ink-black serif type, oxblood accents, hairline rules. */
+/* Family Trivia: editorial and literary, on white, with deliberate pops of color.
+   Classic serif type, hairline rules, and jewel tones used sparingly. */
 
 :root {
-  --paper: #f3ede1;
-  --paper-2: #ece4d4;
-  --card: #fbf8f1;
-  --ink: #1e1b17;
-  --ink-2: #4a443b;
-  --muted: #857c6d;
-  --rule: #cdc1aa;
-  --accent: #8c2f2b;   /* oxblood */
-  --good: #2f5d46;     /* forest */
-  --bad: #8c2f2b;
-  --opt-0: #8c2f2b;    /* A oxblood */
-  --opt-1: #2f5d46;    /* B forest */
-  --opt-2: #a8741c;    /* C ochre */
-  --opt-3: #283f63;    /* D navy */
+  --paper: #ffffff;
+  --paper-2: #f7f5f1;
+  --card: #ffffff;
+  --ink: #17161a;
+  --ink-2: #47444d;
+  --muted: #8a8690;
+  --rule: #e6e2da;
+
+  /* Jewel tones */
+  --crimson: #b3263a;
+  --cobalt: #234f9e;
+  --emerald: #1a7a5a;
+  --plum: #8e2f73;
+  --tangerine: #d7642a;
+  --saffron: #e2a523;
+
+  --accent: var(--crimson);
+  --good: var(--emerald);
+  --bad: var(--crimson);
+
+  /* Answer colors: A vermilion, B teal, C saffron, D cobalt */
+  --opt-0: #c9402e;
+  --opt-1: #12807a;
+  --opt-2: #e2a523;
+  --opt-3: #234f9e;
+
   --display: 'Cormorant Garamond', 'Garamond', Georgia, serif;
   --serif: 'EB Garamond', 'Garamond', Georgia, 'Times New Roman', serif;
 }
@@ -23,12 +35,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
-  background-color: var(--paper);
-  /* faint paper grain + soft vignette */
-  background-image:
-    radial-gradient(ellipse at center, transparent 55%, rgba(120, 96, 60, .10) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-attachment: fixed;
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--serif);
   font-variant-numeric: lining-nums;
@@ -40,51 +47,64 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .muted { color: var(--muted); }
 .sc { font-variant-caps: all-small-caps; letter-spacing: .14em; font-weight: 600; }
 .it { font-style: italic; }
-.ornament { color: var(--accent); font-family: var(--display); }
+.ornament { color: var(--cat, var(--accent)); font-family: var(--display); }
 .rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 
-/* Buttons: ink plates and hairline outlines */
+/* A thin four-color band: the answer colors, used as a signature rule */
+.colorbar { height: 5px; background: linear-gradient(90deg, var(--opt-0) 0 25%, var(--opt-1) 25% 50%, var(--opt-2) 50% 75%, var(--opt-3) 75% 100%); }
+
+/* Category tag: filled with the category's color */
+.tag-cat { display: inline-block; background: var(--cat, var(--ink)); color: #fff; padding: .12em .7em .2em; border-radius: 2px; font-variant-caps: all-small-caps; letter-spacing: .14em; font-weight: 600; }
+
+/* Buttons */
 .btn {
   background: var(--ink);
-  color: var(--paper);
+  color: #fff;
   font-family: var(--serif);
   font-weight: 600;
   font-variant-caps: all-small-caps;
   letter-spacing: .14em;
   border-radius: 2px;
   padding: .7em 1.6em;
-  transition: background .15s ease, transform .08s ease;
+  transition: background .15s ease, transform .08s ease, box-shadow .15s ease;
 }
-.btn:hover { background: var(--accent); }
+.btn:hover { background: #2c2a31; }
+.btn.accent { background: var(--accent); }
+.btn.accent:hover { background: #9a1f31; box-shadow: 0 8px 20px -10px rgba(179, 38, 58, .7); }
 .btn:active { transform: translateY(1px); }
-.btn[disabled] { opacity: .35; cursor: not-allowed; background: var(--ink); }
+.btn[disabled] { opacity: .3; cursor: not-allowed; box-shadow: none; }
 .btn.ghost { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule); }
 .btn.ghost:hover { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .textbtn { color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .14em; font-weight: 600; }
 .textbtn:hover { color: var(--accent); }
 
-/* Answer cards: paper card, colored spine, italic letter */
+/* Answer cards: white card, colored letter tile; fills with its color when it wins */
 .card {
   background: var(--card);
   border: 1px solid var(--rule);
-  box-shadow: 0 1px 0 rgba(30, 27, 23, .04), 0 6px 18px -12px rgba(30, 27, 23, .35);
-  border-radius: 2px;
-  position: relative;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(23, 22, 26, .04), 0 10px 24px -18px rgba(23, 22, 26, .35);
 }
-.answer { display: flex; align-items: center; gap: .7em; border-left: 6px solid var(--spine, var(--ink)); }
-.answer .letter { font-family: var(--display); font-style: italic; font-weight: 700; color: var(--spine, var(--ink)); width: 1.1em; flex: none; line-height: 1; }
+.answer { display: flex; align-items: center; gap: .75em; --on: #fff; }
+.answer .letter {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.55em; height: 1.55em; border-radius: 2px;
+  background: var(--spine, var(--ink)); color: var(--on);
+  font-family: var(--display); font-style: italic; font-weight: 700; line-height: 1;
+}
 .opt-0 { --spine: var(--opt-0); }
 .opt-1 { --spine: var(--opt-1); }
-.opt-2 { --spine: var(--opt-2); }
+.opt-2 { --spine: var(--opt-2); --on: var(--ink); }
 .opt-3 { --spine: var(--opt-3); }
-.answer.picked, .answer.win { background: var(--ink); color: var(--paper); border-color: var(--ink); border-left-color: var(--spine); }
-.answer.picked .letter, .answer.win .letter { color: var(--paper); }
-.answer.dim { opacity: .45; box-shadow: none; }
+.answer.picked, .answer.win { background: var(--spine); color: var(--on); border-color: var(--spine); box-shadow: 0 14px 30px -16px var(--spine); }
+.answer.picked .letter, .answer.win .letter { background: rgba(255, 255, 255, .92); color: var(--spine); }
+.opt-2.picked .letter, .opt-2.win .letter { color: #8a5f00; }
+.answer.dim { opacity: .4; box-shadow: none; }
 
-/* Timer: a hairline that burns down */
-.timer-track { height: 3px; background: var(--rule); overflow: hidden; }
-.timer-fill { height: 100%; background: var(--ink); transform-origin: left; }
-.timer-fill.low { background: var(--accent); }
+/* Timer: a line in the category's color */
+.timer-track { height: 4px; background: var(--rule); overflow: hidden; border-radius: 2px; }
+.timer-fill { height: 100%; background: var(--cat, var(--ink)); transform-origin: left; }
+.timer-fill.low { background: var(--crimson); }
 
 /* Table-of-contents rows: name ........ score */
 .toc { list-style: none; margin: 0; padding: 0; }
@@ -92,6 +112,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .toc .leader { flex: 1; border-bottom: 2px dotted var(--rule); transform: translateY(-.3em); min-width: 1em; }
 
 @keyframes fade-up { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes ink-in { from { opacity: 0; letter-spacing: .02em; } to { opacity: 1; } }
+@keyframes ink-in { from { opacity: 0; } to { opacity: 1; } }
 .rise { animation: fade-up .45s ease-out both; }
 .ink-in { animation: ink-in .6s ease-out both; }

@@ -4,7 +4,7 @@ Trivia for family game night. One shared screen (TV or laptop) shows the questio
 
 Categories: Literature, History, Geography, Pop Culture, and Sports (basketball and football). That's 104 questions, aimed at a smart crowd: not trivial, not obscure.
 
-The look is editorial and literary, like a printed journal: cream paper, Garamond type, oxblood accents, roman-numeral question numbers, and standings set like a table of contents.
+The look is editorial and literary: Garamond type on white, with deliberate pops of color. Each category has its own jewel tone, answers have colored letter tiles, and the lobby is a crimson title page. Questions are numbered in roman numerals, and the standings are set like a table of contents.
 
 ## Run it
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#f3ede1">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Family Trivia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +13,7 @@
 <style>
   body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   #app { min-height: 100dvh; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); gap: 14px; }
-  .bar { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 3px double var(--ink); }
+  .bar { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 5px solid; border-image: linear-gradient(90deg, var(--opt-0) 0 25%, var(--opt-1) 25% 50%, var(--opt-2) 50% 75%, var(--opt-3) 75% 100%) 1; }
   .bar .who { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1; }
   .bar .pts { font-size: 15px; color: var(--ink-2); }
   .center { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 14px; }
@@ -31,7 +31,7 @@
 
   .meta { display: flex; align-items: baseline; gap: 8px; font-size: 15px; color: var(--ink-2); }
   .meta .num { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--ink); font-variant-caps: normal; }
-  .meta .cat { color: var(--accent); }
+
   .qtext { font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; }
   .answers { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: flex-end; }
   .ans { width: 100%; text-align: left; padding: 15px 16px; font-size: 20px; font-weight: 500; min-height: 62px; transition: opacity .2s, background .2s, color .2s, transform .08s; }
@@ -39,11 +39,13 @@
   .ans:active { transform: translateY(1px); }
   .locked { text-align: center; color: var(--muted); font-style: italic; min-height: 1.3em; }
 
-  .verdict { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 0; width: 100%; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); animation: fade-up .45s ease-out both; }
+  .verdict { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 0 34px; width: 100%; border-radius: 4px; color: #fff; animation: fade-up .45s ease-out both; }
   .verdict .label { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 40px; }
-  .verdict.good .label, .verdict.good .big { color: var(--good); }
-  .verdict.bad .label { color: var(--bad); }
-  .verdict.bad .big { color: var(--muted); }
+  .verdict.good { background: var(--emerald); box-shadow: 0 18px 36px -22px var(--emerald); }
+  .verdict.bad { background: var(--crimson); box-shadow: 0 18px 36px -22px var(--crimson); }
+  .verdict.bad .big { opacity: .7; }
+  .verdict .ornament { color: var(--saffron); }
+  .verdict .it { color: rgba(255,255,255,.85) !important; }
   .correct-was { font-size: 18px; color: var(--ink-2); }
   .correct-was strong { font-family: var(--display); font-weight: 700; font-size: 1.2em; color: var(--ink); }
   .stat { display: flex; gap: 36px; justify-content: center; }
@@ -51,9 +53,12 @@
   .stat strong { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.1; }
   .stat span { color: var(--muted); font-size: 15px; }
   .podium-list { width: 100%; max-width: 320px; font-size: 20px; display: flex; flex-direction: column; gap: 6px; }
-  .podium-list .rk { font-family: var(--display); font-weight: 700; color: var(--accent); width: 1.6em; }
+  .podium-list .rk { font-family: var(--display); font-weight: 700; width: 1.6em; }
+  .podium-list li:nth-child(1) .rk { color: #b7810c; }
+  .podium-list li:nth-child(2) .rk { color: var(--cobalt); }
+  .podium-list li:nth-child(3) .rk { color: var(--tangerine); }
   .podium-list .nm { font-family: var(--display); font-weight: 600; }
-  .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--rule); padding: 6px 14px; font-style: italic; color: var(--muted); }
+  .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--rule); box-shadow: 0 8px 20px -12px rgba(0,0,0,.4); padding: 6px 14px; font-style: italic; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -64,6 +69,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LETTERS = ['A', 'B', 'C', 'D'];
+const CAT_COLORS = { 'Literature': '#b3263a', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a' };
 const roman = n => { let r = ''; for (const [v, s] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v) { r += s; n -= v; } return r; };
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 
@@ -141,11 +147,12 @@ function render() {
     $('#rename').onclick = () => { editingName = true; render(); };
   }
 
+  app.style.setProperty('--cat', s.question ? (CAT_COLORS[s.question.category] || '#17161a') : 'var(--accent)');
   if (s.phase === 'question') {
     const q = s.question;
     const mine = pending ?? s.myAnswer;
     app.innerHTML = `${bar}
-      <div class="meta"><span class="sc">Question</span><span class="num">${roman(q.index)}</span><span class="muted">·</span><span class="sc cat">${esc(q.category)}</span></div>
+      <div class="meta"><span class="sc">Question</span><span class="num">${roman(q.index)}</span><span class="tag-cat" style="margin-left:6px">${esc(q.category)}</span></div>
       <div class="timer-track"><div class="timer-fill" id="tfill"></div></div>
       <div class="qtext">${esc(q.text)}</div>
       <div class="answers">
@@ -167,7 +174,7 @@ function render() {
         <div class="verdict ${r.correct ? 'good' : 'bad'}">
           <div class="label">${label}</div>
           <div class="big">+${r.gain}</div>
-          ${s.me.streak >= 2 ? `<div class="it muted"><span class="ornament">✦</span> ${s.me.streak} in a row</div>` : ''}
+          ${s.me.streak >= 2 ? `<div class="it"><span class="ornament">✦</span> ${s.me.streak} in a row</div>` : ''}
         </div>
         ${r.correct ? '' : `<div class="correct-was">The answer was <strong>${esc(q.options[q.correct])}</strong></div>`}
         <div class="stat">
@@ -204,7 +211,7 @@ function joinScreen() {
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">
         <input id="name" maxlength="18" placeholder="Your name" autocomplete="nickname" autocapitalize="words" value="${esc(current)}">
-        <button class="btn" type="submit">${s.joined ? 'Save' : 'Take a seat'}</button>
+        <button class="btn accent" type="submit">${s.joined ? 'Save' : 'Take a seat'}</button>
         <div class="err" id="err"></div>
       </form>
     </div>`;

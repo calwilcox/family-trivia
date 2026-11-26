@@ -13,7 +13,7 @@
   #app { height: 100vh; display: flex; flex-direction: column; padding: 1.8vw 3.4vw 2.2vw; }
 
   /* Masthead */
-  .masthead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding-bottom: .6vw; border-bottom: 3px double var(--ink); font-size: clamp(12px, 1.05vw, 19px); }
+  .masthead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding-bottom: .7vw; font-size: clamp(12px, 1.05vw, 19px); }
   .masthead .title { font-family: var(--display); font-weight: 700; font-size: 2.1em; line-height: 1; letter-spacing: .01em; }
   .masthead .title em { color: var(--accent); font-weight: 600; }
   .masthead .center { text-align: center; color: var(--ink-2); }
@@ -22,18 +22,20 @@
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 1.6vw; }
 
   /* Lobby: a title page */
-  .lobby { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.1fr); gap: 3.4vw; min-height: 0; }
+  .lobby { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 3.4vw; min-height: 0; }
   .vrule { background: var(--rule); }
-  .titlepage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.1vw; }
-  .titlepage .kicker { color: var(--accent); font-size: clamp(13px, 1.15vw, 20px); }
+  .titlepage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.1vw; background: var(--crimson); color: #fff; border-radius: 4px; padding: 2vw; box-shadow: 0 24px 48px -30px rgba(179, 38, 58, .8); }
+  .titlepage .kicker { color: rgba(255, 255, 255, .8); font-size: clamp(13px, 1.15vw, 20px); }
   .titlepage h1 { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 5.6vw, 110px); line-height: .92; margin: 0; }
-  .titlepage h1 em { font-weight: 500; }
-  .titlepage .sub { font-style: italic; color: var(--ink-2); font-size: clamp(15px, 1.45vw, 26px); max-width: 26ch; line-height: 1.35; margin: 0; }
-  .qr-frame { padding: 10px; border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 4px; background: #fff; margin-top: .6vw; }
+  .titlepage h1 em { font-weight: 500; color: var(--saffron); }
+  .titlepage .sub { font-style: italic; color: rgba(255, 255, 255, .85); font-size: clamp(15px, 1.45vw, 26px); max-width: 26ch; line-height: 1.35; margin: 0; }
+  .titlepage .ornament { color: var(--saffron); }
+  .qr-frame { padding: 10px; background: #fff; border-radius: 3px; margin-top: .6vw; box-shadow: 0 0 0 1px rgba(255, 255, 255, .4), 0 0 0 7px var(--crimson), 0 0 0 8px rgba(255, 255, 255, .55); }
   .qr-frame .qr { width: min(17vw, 28vh); aspect-ratio: 1; }
   .qr svg { width: 100%; height: 100%; display: block; }
-  .join-caption { font-size: clamp(14px, 1.2vw, 22px); }
-  .join-caption .url { font-style: italic; font-size: 1.25em; color: var(--ink); }
+  .join-caption { font-size: clamp(14px, 1.2vw, 22px); margin-top: .4vw; }
+  .join-caption .sc { color: rgba(255, 255, 255, .75); }
+  .join-caption .url { font-style: italic; font-size: 1.25em; color: #fff; }
 
   .side { display: flex; flex-direction: column; gap: 1.6vw; min-height: 0; justify-content: center; }
   .section-head { display: flex; align-items: baseline; gap: .8em; font-size: clamp(14px, 1.25vw, 22px); color: var(--ink-2); margin: 0 0 .9vw; }
@@ -48,7 +50,7 @@
   .settings { font-size: clamp(14px, 1.2vw, 21px); display: grid; gap: 1vw; }
   .cats { display: flex; flex-wrap: wrap; gap: .5vw; }
   .cat { padding: .35em .9em; border: 1px solid var(--rule); color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .12em; font-weight: 600; border-radius: 2px; }
-  .cat.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .cat.on { background: var(--cat); color: #fff; border-color: var(--cat); }
   .cat .n { font-variant-caps: normal; letter-spacing: 0; font-style: italic; font-weight: 400; opacity: .7; margin-left: .2em; }
   .row { display: flex; gap: 2vw; align-items: center; flex-wrap: wrap; color: var(--ink-2); }
   select { font: inherit; font-style: italic; background: transparent; color: var(--ink); border: 0; border-bottom: 1px solid var(--ink); padding: .1em .2em; margin-left: .3em; border-radius: 0; }
@@ -58,21 +60,21 @@
   /* Question */
   .q-meta { display: flex; align-items: center; gap: 1.4vw; font-size: clamp(14px, 1.3vw, 24px); color: var(--ink-2); }
   .q-meta .num { font-family: var(--display); font-weight: 600; font-size: 1.35em; color: var(--ink); font-variant-caps: normal; letter-spacing: .02em; }
-  .q-meta .cat-name { color: var(--accent); }
+
   .q-meta .timer-track { flex: 1; }
   .q-meta .secs { font-family: var(--display); font-weight: 700; font-size: 2em; min-width: 1.6ch; text-align: right; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
   .q-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1vw 5vw; min-height: 0; gap: 1.2vw; }
   .q-body .ornament { font-size: clamp(20px, 2vw, 40px); line-height: 1; }
-  .q-body h1 { font-family: var(--display); font-weight: 600; font-size: clamp(32px, 4.1vw, 84px); line-height: 1.08; margin: 0; max-width: 28ch; text-wrap: balance; }
+  .q-body h1 { font-family: var(--display); font-weight: 600; color: var(--ink); font-size: clamp(32px, 4.1vw, 84px); line-height: 1.08; margin: 0; max-width: 28ch; text-wrap: balance; }
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1vw 1.6vw; }
   .opt { padding: 1.1vw 1.5vw; font-size: clamp(19px, 2.05vw, 40px); font-weight: 500; min-height: 8.5vh; transition: opacity .35s, background .35s, color .35s; }
   .opt .letter { font-size: 1.35em; }
-  .opt .votes { margin-left: auto; font-size: .62em; color: inherit; opacity: .8; white-space: nowrap; }
+  .opt .votes { margin-left: auto; font-size: .62em; color: inherit; opacity: .85; white-space: nowrap; }
   .answered { display: flex; align-items: baseline; gap: 1vw; margin-top: 1.3vw; font-size: clamp(14px, 1.2vw, 22px); color: var(--muted); flex-wrap: wrap; }
   .answered .tally { font-style: italic; color: var(--ink-2); }
   .answered .who { display: flex; flex-wrap: wrap; gap: .2em 1em; }
   .answered .who span { transition: color .25s; }
-  .answered .who span.yes { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+  .answered .who span.yes { color: var(--ink); text-decoration: underline; text-decoration-color: var(--cat); text-decoration-thickness: 2px; text-underline-offset: .25em; }
 
   /* Reveal */
   .reveal { flex: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) 1px minmax(0, 1fr); gap: 2.6vw; min-height: 0; margin-top: 1.2vw; }
@@ -83,8 +85,12 @@
   .board .toc li { animation: fade-up .4s ease-out both; }
   .board .rk { font-family: var(--display); font-weight: 700; width: 1.4em; color: var(--muted); }
   .board .nm { font-family: var(--display); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11ch; }
-  .board li.first .rk, .board li.first .nm { color: var(--accent); }
-  .board .gain { font-style: italic; color: var(--good); font-size: .78em; min-width: 3.6ch; text-align: right; }
+  .board .toc li { padding: .15em .5em; margin: 0 -.5em; border-radius: 3px; }
+  .board li.first { background: #fdf3dc; }
+  .board li.first .rk { color: #b7810c; }
+  .board li.r2 .rk { color: var(--cobalt); }
+  .board li.r3 .rk { color: var(--tangerine); }
+  .board .gain { font-style: italic; color: var(--emerald); font-size: .78em; min-width: 3.6ch; text-align: right; }
   .board .gain.zero { color: var(--rule); }
   .board .sc { font-variant-numeric: lining-nums tabular-nums; font-weight: 600; min-width: 4.6ch; text-align: right; }
   .next-row { display: flex; justify-content: flex-end; align-items: center; gap: 1.2vw; margin-top: auto; padding-top: 1vw; }
@@ -93,11 +99,15 @@
 
   /* Final */
   .final { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vw; text-align: center; }
-  .final .kicker { font-family: var(--display); font-style: italic; font-size: clamp(22px, 2.2vw, 42px); color: var(--accent); }
+  .final .kicker { font-family: var(--display); font-style: italic; font-size: clamp(22px, 2.2vw, 42px); color: var(--crimson); }
   .final h1 { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 5vw, 100px); margin: 0; line-height: 1; }
   .laurels { display: grid; grid-template-columns: 1fr 1px 1.25fr 1px 1fr; align-items: end; gap: 2.6vw; margin-top: 1vw; }
   .laurels .place { display: flex; flex-direction: column; align-items: center; gap: .2em; animation: fade-up .6s ease-out both; }
-  .laurels .numeral { font-family: var(--display); font-weight: 700; line-height: 1; color: var(--accent); }
+  .laurels .numeral { font-family: var(--display); font-weight: 700; line-height: 1; }
+  .laurels .p1 { background: #fdf3dc; border-radius: 4px; padding: 1.2vw 2.2vw 1.4vw; box-shadow: 0 0 0 1px #f2dca5; }
+  .laurels .p1 .numeral { color: #b7810c; }
+  .laurels .p2 .numeral { color: var(--cobalt); }
+  .laurels .p3 .numeral { color: var(--tangerine); }
   .laurels .who { font-family: var(--display); font-weight: 600; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .laurels .pts { color: var(--muted); font-size: clamp(13px, 1.15vw, 21px); }
   .laurels .p1 .numeral { font-size: clamp(60px, 7vw, 140px); }
@@ -120,6 +130,7 @@
       <button class="textbtn" id="endBtn" title="End the game now" hidden>End game</button>
     </div>
   </header>
+  <div class="colorbar"></div>
   <main id="main"><div class="empty">Connecting…</div></main>
 </div>
 
@@ -130,6 +141,8 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const key = new URLSearchParams(location.search).get('key') || '';
 const roman = n => { let r = ''; for (const [v, s] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v) { r += s; n -= v; } return r; };
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+const CAT_COLORS = { 'Literature': '#b3263a', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a' };
+const catColor = c => CAT_COLORS[c] || '#17161a';
 const plain = url => url.replace(/^https?:\/\//, '');
 
 $('#dateline').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -208,6 +221,7 @@ function render() {
     return;
   }
   main.dataset.view = viewKey;
+  main.style.setProperty('--cat', s.question ? catColor(s.question.category) : 'var(--accent)');
   if (s.phase === 'lobby') main.innerHTML = lobby(s);
   if (s.phase === 'question') main.innerHTML = question(s);
   if (s.phase === 'reveal') main.innerHTML = reveal(s);
@@ -230,9 +244,8 @@ function lobby(s) {
       <p class="sub">On letters, history, geography, the screen, and the games we watch.</p>
       <div class="ornament">❦</div>
       <div class="qr-frame"><div class="qr">${s.qr}</div></div>
-      <div class="join-caption"><span class="sc muted">Scan to take your seat</span><br><span class="url">${esc(plain(s.joinUrl))}</span></div>
+      <div class="join-caption"><span class="sc">Scan to take your seat</span><br><span class="url">${esc(plain(s.joinUrl))}</span></div>
     </div>
-    <div class="vrule"></div>
     <div class="side">
       <div>
         <h2 class="section-head sc">Dramatis Personae <span class="count">${s.players.length ? roman(s.players.length) : ''}</span></h2>
@@ -241,7 +254,7 @@ function lobby(s) {
       <div class="settings">
         <h2 class="section-head sc">Contents</h2>
         <div class="cats">
-          ${s.categories.map(c => `<button class="cat ${st.categories.includes(c) ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}<span class="n">${s.available[c]}</span></button>`).join('')}
+          ${s.categories.map(c => `<button class="cat ${st.categories.includes(c) ? 'on' : ''}" data-cat="${esc(c)}" style="--cat:${catColor(c)}">${esc(c)}<span class="n">${s.available[c]}</span></button>`).join('')}
         </div>
         <div class="row">
           <label>Questions per category
@@ -253,7 +266,7 @@ function lobby(s) {
         </div>
         <div class="start-row">
           <span class="it muted">${n} questions, about ${mins} minutes</span>
-          <button class="btn" id="start" ${s.players.length ? '' : 'disabled'}>Begin</button>
+          <button class="btn accent" id="start" ${s.players.length ? '' : 'disabled'}>Begin</button>
         </div>
       </div>
     </div>
@@ -271,7 +284,7 @@ function optionCards(q, counts) {
 function meta(q, withTimer) {
   return `<div class="q-meta">
     <span class="sc">Question</span><span class="num">${roman(q.index)}</span><span class="sc muted">of ${roman(q.total)}</span>
-    <span class="muted">·</span><span class="sc cat-name">${esc(q.category)}</span>
+    <span class="tag-cat">${esc(q.category)}</span>
     ${withTimer ? `<div class="timer-track"><div class="timer-fill" id="tfill"></div></div><span class="secs" id="secs"></span>` : ''}
   </div>`;
 }
@@ -305,7 +318,7 @@ function reveal(s) {
       <div class="board">
         <h2 class="section-head sc">Standings</h2>
         <ol class="toc">${s.players.map((p, i) => `
-          <li class="${p.rank === 1 ? 'first' : ''}" style="animation-delay:${i * 45}ms">
+          <li class="${p.rank === 1 ? 'first' : p.rank === 2 ? 'r2' : p.rank === 3 ? 'r3' : ''}" style="animation-delay:${i * 45}ms">
             <span class="rk">${p.rank}</span>
             <span class="nm">${esc(p.name)}${p.streak >= 3 ? ' <span class="ornament" title="' + p.streak + ' in a row">✦</span>' : ''}</span>
             <span class="leader"></span>
@@ -315,7 +328,7 @@ function reveal(s) {
         </ol>
         <div class="next-row">
           <span class="hint">Space or → to continue</span>
-          <button class="btn" id="next">${last ? 'Final standings' : 'Next question'}</button>
+          <button class="btn accent" id="next">${last ? 'Final standings' : 'Next question'}</button>
         </div>
       </div>
     </section>`;
@@ -337,7 +350,7 @@ function final(s) {
       <h1>${!a ? 'The evening is over' : (tie ? 'A tie at the top' : `The laurels go to ${esc(a.name)}`)}</h1>
       <div class="laurels">${place(b, 2)}<div class="vrule"></div>${place(a, 1)}<div class="vrule"></div>${place(c, 3)}</div>
       ${rest.length ? `<div class="rest">${rest.map(p => `<span><b>${p.rank}</b>${esc(p.name)} · ${p.score.toLocaleString()}</span>`).join('')}</div>` : ''}
-      <button class="btn" id="again">Another round, new questions</button>
+      <button class="btn accent" id="again">Another round, new questions</button>
     </section>`;
 }
 
