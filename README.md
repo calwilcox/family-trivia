@@ -2,7 +2,9 @@
 
 Trivia for family game night. One shared screen (TV or laptop) shows the questions, and everyone answers on their own phone.
 
-Categories: Literature, History, Geography, Pop Culture, Sports. That's 104 questions, aimed at a smart crowd: not trivial, not obscure.
+Categories: Literature, History, Geography, Pop Culture, and Sports (basketball and football). That's 104 questions, aimed at a smart crowd: not trivial, not obscure.
+
+The look is editorial and literary, like a printed journal: cream paper, Garamond type, oxblood accents, roman-numeral question numbers, and standings set like a table of contents.
 
 ## Run it
 
@@ -18,6 +20,24 @@ The terminal prints three addresses:
 - **Host from another device:** a `/host?key=…` link, if the host screen runs somewhere other than the Mac running the server.
 
 Phones must be on the **same Wi-Fi** as the Mac. The first time you run it, macOS may ask whether to allow incoming connections for `node`. Click **Allow**.
+
+## Try it by yourself (test mode)
+
+```bash
+npm test
+```
+
+This starts the game with 5 simulated players (Austen, Brontë, Melville…) and opens `http://localhost:3030/test` in your browser. That page shows the TV screen and a phone side by side, so you can play a whole game alone. The simulated players answer at random times and get roughly half the questions right.
+
+The test page has buttons to:
+
+- add or remove simulated players
+- add a second phone
+- reset everything: players, scores, and the full question pool
+
+**Open TV screen ↗** opens the host view in its own tab. While a normal `npm start` game is running, `/test` also works, but only on the Mac running the server.
+
+Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quickly.
 
 ## Playing
 

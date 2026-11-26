@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Trivia · Test Mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { overflow: hidden; }
+  .wrap { height: 100vh; display: flex; flex-direction: column; padding: 14px 22px 18px; gap: 14px; }
+  .top { display: flex; align-items: end; gap: 18px; padding-bottom: 8px; border-bottom: 3px double var(--ink); flex-wrap: wrap; }
+  .top .title { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1; }
+  .top .title em { color: var(--accent); font-weight: 600; }
+  .top .tag { color: var(--accent); }
+  .top .controls { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .top .btn { font-size: 15px; padding: .5em 1.1em; }
+  .note { color: var(--muted); font-style: italic; font-size: 15px; }
+  .stage { flex: 1; min-height: 0; display: flex; gap: 22px; align-items: flex-start; }
+  .frame-box { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .frame-box .label { color: var(--ink-2); font-size: 14px; display: flex; justify-content: space-between; }
+  .tv { flex: 1; min-width: 0; }
+  .viewport { position: relative; overflow: hidden; border: 1px solid var(--ink); box-shadow: 0 18px 40px -24px rgba(30, 27, 23, .6); background: var(--paper); }
+  .viewport iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+  .phone .viewport { border-radius: 26px; border-width: 8px; border-color: var(--ink); }
+  .phones { display: flex; gap: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title">Family <em>Trivia</em></div>
+    <div class="sc tag">Test mode</div>
+    <div class="note" id="note">The TV screen and phones, side by side. Simulated players answer on their own.</div>
+    <div class="controls">
+      <button class="btn ghost" id="addBots">Add 3 simulated players</button>
+      <button class="btn ghost" id="clearBots">Remove simulated players</button>
+      <button class="btn ghost" id="phone2">Add a second phone</button>
+      <button class="btn ghost" id="reset">Reset everything</button>
+      <a class="btn" href="/host" target="_blank" style="text-decoration:none">Open TV screen ↗</a>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="frame-box tv">
+      <div class="label"><span class="sc">TV screen</span><span class="it">Click inside, then Space advances</span></div>
+      <div class="viewport" id="tvbox"><iframe id="tv" src="/host" width="1600" height="900"></iframe></div>
+    </div>
+    <div class="phones" id="phones"></div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const TV_W = 1600, TV_H = 900, PH_W = 390, PH_H = 800;
+let phoneCount = 0;
+
+function addPhone() {
+  phoneCount += 1;
+  const n = phoneCount;
+  const name = n === 1 ? 'Tester' : `Phone ${n}`;
+  const box = document.createElement('div');
+  box.className = 'frame-box phone';
+  box.innerHTML = `<div class="label"><span class="sc">${name}</span><button class="textbtn" data-reload>Reload</button></div>
+    <div class="viewport"><iframe src="/?seat=test${n}&name=${encodeURIComponent(name)}" width="${PH_W}" height="${PH_H}"></iframe></div>`;
+  box.querySelector('[data-reload]').onclick = () => { const f = box.querySelector('iframe'); f.src = f.src; };
+  $('#phones').appendChild(box);
+  layout();
+}
+
+function layout() {
+  const stage = $('#stage');
+  const h = stage.clientHeight - 40;
+  const phones = [...document.querySelectorAll('.phone .viewport')];
+  const phScale = Math.min(1, h / PH_H);
+  phones.forEach(v => {
+    v.style.width = PH_W * phScale + 16 + 'px'; v.style.height = PH_H * phScale + 16 + 'px'; // + 8px bezel each side
+    v.querySelector('iframe').style.transform = `scale(${phScale})`;
+  });
+  const tvWidthAvail = $('.tv').clientWidth - 2;
+  const tvScale = Math.min(tvWidthAvail / TV_W, h / TV_H);
+  const box = $('#tvbox');
+  box.style.width = TV_W * tvScale + 2 + 'px'; box.style.height = TV_H * tvScale + 2 + 'px';
+  $('#tv').style.transform = `scale(${tvScale})`;
+}
+window.addEventListener('resize', layout);
+
+async function act(action, body = {}) {
+  await fetch('/api/host/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+$('#addBots').onclick = () => act('bots', { count: 3 });
+$('#clearBots').onclick = () => act('clear-bots');
+$('#phone2').onclick = () => { addPhone(); if (phoneCount >= 3) $('#phone2').disabled = true; };
+$('#reset').onclick = async () => {
+  if (!confirm('Clear all players and scores, restore the full question pool, and start over?')) return;
+  await act('reset');
+  await act('bots', { count: 5 });
+  document.querySelectorAll('.phone iframe').forEach(f => { f.src = f.src; });
+};
+
+addPhone();
+layout();
+</script>
+</body>
+</html>

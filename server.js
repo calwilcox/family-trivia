@@ -14,6 +14,7 @@ const PORT = Number(process.env.PORT) || 3030;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const HOST_KEY = crypto.randomBytes(3).toString('hex');
+const TEST_MODE = process.argv.includes('--test');
 
 // ── Network address for phones ───────────────────────────────
 function lanAddress() {
@@ -30,7 +31,7 @@ function lanAddress() {
 }
 const JOIN_URL = process.env.JOIN_URL || `http://${lanAddress()}:${PORT}`;
 let JOIN_QR = '';
-QRCode.toString(JOIN_URL, { type: 'svg', margin: 1, color: { dark: '#1b1a24', light: '#ffffff' } })
+QRCode.toString(JOIN_URL, { type: 'svg', margin: 1, color: { dark: '#1e1b17', light: '#ffffff' } })
   .then(svg => { JOIN_QR = svg; broadcast(); });
 
 // ── Game state ───────────────────────────────────────────────
@@ -85,6 +86,7 @@ function rankOf(id) {
 }
 function connectedPlayerIds() {
   const ids = new Set();
+  for (const p of players.values()) if (p.bot) ids.add(p.id); // bots are always "online"
   for (const c of clients) if (c.role === 'player' && players.has(c.id)) ids.add(c.id);
   return ids;
 }
@@ -104,6 +106,50 @@ function startQuestion() {
   game.deadline = game.startedAt + game.settings.seconds * 1000;
   game.timer = setTimeout(reveal, game.settings.seconds * 1000 + 300);
   broadcast();
+  scheduleBots();
+}
+
+// ── Test-mode bots: simulated players that answer on their own ──
+const BOT_NAMES = ['Austen', 'Brontë', 'Melville', 'Twain', 'Woolf', 'Orwell', 'Eliot', 'Hardy', 'Wilde', 'Poe', 'Alcott', 'Thoreau'];
+
+function addBots(count) {
+  let made = 0;
+  for (const name of BOT_NAMES) {
+    if (made >= count) break;
+    const id = 'bot-' + name;
+    if (players.has(id) || [...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase())) continue;
+    players.set(id, { id, name, score: 0, answer: null, lastGain: 0, lastCorrect: false, streak: 0, bot: true, skill: 0.35 + Math.random() * 0.45 });
+    made += 1;
+  }
+  broadcast();
+}
+
+function removeBots() {
+  for (const [id, p] of players) if (p.bot) players.delete(id);
+  broadcast();
+  maybeRevealEarly();
+}
+
+function scheduleBots() {
+  const index = game.index;
+  const limit = game.settings.seconds * 1000;
+  for (const p of players.values()) {
+    if (!p.bot) continue;
+    const delay = 1200 + Math.random() * limit * 0.7;
+    setTimeout(() => {
+      if (game.phase !== 'question' || game.index !== index || !players.has(p.id) || p.answer) return;
+      const right = Math.random() < p.skill;
+      const wrong = [0, 1, 2, 3].filter(i => i !== game.current.correct);
+      recordAnswer(p, right ? game.current.correct : wrong[Math.floor(Math.random() * 3)]);
+    }, delay);
+  }
+}
+
+function recordAnswer(pl, choice) {
+  pl.answer = { choice, ms: Date.now() - game.startedAt };
+  game.counts[choice] += 1;
+  broadcast();
+  maybeRevealEarly();
 }
 
 function reveal() {
@@ -184,7 +230,7 @@ function hostView() {
     counts: showAnswer ? game.counts : undefined,
     answeredCount: [...players.values()].filter(p => p.answer).length,
     players: ranked().map(p => ({
-      id: p.id, name: p.name, score: p.score, online: online.has(p.id),
+      id: p.id, name: p.name, score: p.score, online: online.has(p.id), bot: Boolean(p.bot),
       answered: Boolean(p.answer), gain: p.lastGain, correct: p.lastCorrect, streak: p.streak,
       rank: rankOf(p.id),
     })),
@@ -270,6 +316,10 @@ const server = http.createServer(async (req, res) => {
   // Pages
   if (req.method === 'GET' && (p === '/' || p === '/play')) return serveFile(res, 'play.html');
   if (req.method === 'GET' && p === '/host') return serveFile(res, 'host.html');
+  if (req.method === 'GET' && p === '/test') {
+    if (!isHost(req, url)) return json(res, 403, { error: 'Test mode only works on the computer running the game' });
+    return serveFile(res, 'test.html');
+  }
   if (req.method === 'GET' && /^\/[\w.-]+\.(css|js|svg|png|ico)$/.test(p)) return serveFile(res, p.slice(1));
 
   // Live stream
@@ -315,10 +365,7 @@ const server = http.createServer(async (req, res) => {
     if (![0, 1, 2, 3].includes(choice)) return json(res, 400, { error: 'Bad choice' });
     const ms = Date.now() - game.startedAt;
     if (ms > game.settings.seconds * 1000 + 250) return json(res, 409, { error: 'Too late' });
-    pl.answer = { choice, ms };
-    game.counts[choice] += 1;
-    broadcast();
-    maybeRevealEarly();
+    recordAnswer(pl, choice);
     return json(res, 200, { ok: true });
   }
 
@@ -347,6 +394,16 @@ const server = http.createServer(async (req, res) => {
     if (action === 'next' && game.phase === 'reveal') { startQuestion(); return json(res, 200, { ok: true }); }
     if (action === 'end') { finish(); return json(res, 200, { ok: true }); }
     if (action === 'lobby') { toLobby(); return json(res, 200, { ok: true }); }
+    if (action === 'bots') { addBots(Math.min(12, Math.max(1, Number(body.count) || 5))); return json(res, 200, { ok: true }); }
+    if (action === 'clear-bots') { removeBots(); return json(res, 200, { ok: true }); }
+    if (action === 'reset') {
+      // Test-mode reset: everyone out, fresh question pool.
+      clearTimeout(game.timer);
+      players.clear();
+      usedQuestions.clear();
+      toLobby();
+      return json(res, 200, { ok: true });
+    }
     if (action === 'kick') {
       players.delete(body.id);
       broadcast();
@@ -362,5 +419,10 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  Family Trivia is running\n');
   console.log(`  TV / host screen:  http://localhost:${PORT}/host`);
   console.log(`  Phones join at:    ${JOIN_URL}`);
-  console.log(`  Host from another device: ${JOIN_URL}/host?key=${HOST_KEY}\n`);
+  console.log(`  Host from another device: ${JOIN_URL}/host?key=${HOST_KEY}`);
+  console.log(`  Test mode (TV + phones on one screen): http://localhost:${PORT}/test\n`);
+  if (TEST_MODE) {
+    addBots(5);
+    import('node:child_process').then(({ exec }) => exec(`open http://localhost:${PORT}/test`));
+  }
 });

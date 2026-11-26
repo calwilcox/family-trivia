@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Trivia for family game night: one shared screen, everyone answers on their phone.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node server.js --test"
   },
   "engines": {
     "node": ">=18"
