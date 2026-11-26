@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Trivia · Host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { overflow: hidden; }
+  #app { height: 100vh; display: flex; flex-direction: column; padding: 2.2vw 3vw; gap: 1.6vw; }
+  header { display: flex; align-items: center; justify-content: space-between; font-size: clamp(14px, 1.3vw, 22px); }
+  header .brand { font-family: var(--serif); font-weight: 700; font-size: 1.4em; letter-spacing: .01em; }
+  header .brand span { color: var(--gold); }
+  header .right { display: flex; gap: 1em; align-items: center; }
+  .tag { padding: .35em .8em; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); }
+  .icon-btn { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .35em .7em; color: var(--muted); }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* Lobby */
+  .lobby { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 3vw; align-items: stretch; min-height: 0; }
+  .join-card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 24px; padding: 2.4vw; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.2vw; }
+  .join-card h1 { font-family: var(--serif); font-size: clamp(28px, 3.4vw, 64px); margin: 0; line-height: 1.05; }
+  .qr { background: #fff; border-radius: 18px; padding: 12px; width: min(26vw, 42vh); aspect-ratio: 1; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .join-url { font-size: clamp(18px, 2vw, 38px); font-weight: 700; letter-spacing: .01em; }
+  .lobby-side { display: flex; flex-direction: column; gap: 1.6vw; min-height: 0; }
+  .panel { background: var(--bg-2); border: 1px solid var(--line); border-radius: 24px; padding: 1.8vw; }
+  .panel h2 { margin: 0 0 1vw; font-size: clamp(14px, 1.2vw, 20px); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 700; }
+  .roster { flex: 1; min-height: 0; overflow: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: .7vw; }
+  .chip { font-size: clamp(16px, 1.6vw, 30px); font-weight: 700; padding: .45em .9em; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); }
+  .chip.off { opacity: .45; }
+  .chip:hover { border-color: var(--bad); }
+  .empty { color: var(--muted); font-size: clamp(16px, 1.4vw, 26px); }
+  .settings { display: grid; gap: 1vw; font-size: clamp(14px, 1.2vw, 20px); }
+  .cats { display: flex; flex-wrap: wrap; gap: .6vw; }
+  .cat { padding: .5em 1em; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+  .cat.on { background: #3a3424; border-color: var(--gold); color: var(--ink); }
+  .row { display: flex; gap: 1.2vw; align-items: center; flex-wrap: wrap; }
+  select { font: inherit; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: .4em .6em; }
+  .start-row { display: flex; align-items: center; justify-content: space-between; gap: 1vw; }
+  .start-row .btn { font-size: clamp(18px, 1.8vw, 32px); }
+
+  /* Question */
+  .q-top { display: flex; align-items: center; gap: 1.5vw; font-size: clamp(14px, 1.3vw, 24px); }
+  .q-top .timer-track { flex: 1; height: 14px; }
+  .q-top .secs { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.6em; min-width: 2ch; text-align: right; }
+  .q-text { flex: 1; display: grid; place-items: center; text-align: center; padding: 1vw 4vw; min-height: 0; }
+  .q-text h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 3.6vw, 76px); line-height: 1.15; margin: 0; max-width: 32ch; text-wrap: balance; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vw; }
+  .opt { display: flex; align-items: center; gap: 1vw; padding: 1.4vw 1.6vw; border-radius: 18px; font-size: clamp(18px, 2vw, 40px); font-weight: 700; min-height: 8vh; position: relative; transition: opacity .3s, transform .3s, filter .3s; }
+  .opt .count { margin-left: auto; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.25); border-radius: 10px; padding: .1em .55em; font-size: .85em; }
+  .opt.dim { opacity: .28; filter: saturate(.4); }
+  .opt.win { outline: 4px solid #fff; outline-offset: 3px; transform: scale(1.02); }
+  .answered-bar { display: flex; align-items: center; gap: 1vw; margin-top: 1.4vw; font-size: clamp(14px, 1.2vw, 22px); color: var(--muted); }
+  .dots { display: flex; flex-wrap: wrap; gap: .5vw; }
+  .dot { padding: .25em .7em; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); font-weight: 600; transition: all .2s; }
+  .dot.yes { background: #2f4a3e; border-color: var(--good); color: var(--ink); }
+
+  /* Reveal */
+  .reveal { flex: 1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2.4vw; min-height: 0; }
+  .reveal .left { display: flex; flex-direction: column; min-height: 0; }
+  .reveal .q-text h1 { font-size: clamp(22px, 2.6vw, 52px); }
+  .board { display: flex; flex-direction: column; min-height: 0; }
+  .board ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55vw; overflow: hidden; }
+  .board li { display: flex; align-items: center; gap: .9vw; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .55vw 1vw; font-size: clamp(15px, 1.45vw, 28px); }
+  .board li .rk { width: 1.6em; color: var(--muted); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .board li .nm { font-weight: 700; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board li .gain { color: var(--good); font-weight: 700; font-variant-numeric: tabular-nums; font-size: .85em; }
+  .board li .gain.zero { color: var(--muted); opacity: .6; }
+  .board li .sc { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 4.2ch; text-align: right; }
+  .board li.first { border-color: var(--gold); }
+  .next-row { display: flex; justify-content: flex-end; gap: 1vw; margin-top: 1.2vw; }
+  .next-row .btn { font-size: clamp(16px, 1.5vw, 28px); }
+  .hint { color: var(--muted); font-size: clamp(12px, .95vw, 16px); align-self: center; }
+
+  /* Final */
+  .final { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vw; }
+  .final h1 { font-family: var(--serif); font-size: clamp(32px, 4vw, 80px); margin: 0; }
+  .podium { display: flex; align-items: flex-end; gap: 1.5vw; }
+  .step { width: 17vw; text-align: center; }
+  .step .who { font-weight: 800; font-size: clamp(18px, 2.1vw, 40px); margin-bottom: .4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .step .pts { color: var(--muted); font-variant-numeric: tabular-nums; font-size: clamp(14px, 1.3vw, 24px); margin-bottom: .6em; }
+  .step .block { border-radius: 18px 18px 0 0; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: clamp(36px, 4.5vw, 90px); color: #1b1a24; }
+  .step.p1 .block { height: 30vh; background: var(--gold); }
+  .step.p2 .block { height: 21vh; background: #c9c6d3; }
+  .step.p3 .block { height: 15vh; background: #c98b5a; }
+  .rest { display: flex; flex-wrap: wrap; justify-content: center; gap: .8vw; max-width: 80vw; font-size: clamp(14px, 1.3vw, 22px); }
+  .rest span { background: var(--panel); border: 1px solid var(--line); padding: .35em .9em; border-radius: 99px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Family <span>Trivia</span></div>
+    <div class="right">
+      <span id="joinHint" class="muted"></span>
+      <button class="icon-btn" id="mute" title="Sound on/off">Sound: on</button>
+      <button class="icon-btn" id="endBtn" title="End the game now" hidden>End game</button>
+    </div>
+  </header>
+  <main id="main"><div class="empty">Connecting…</div></main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LETTERS = ['A', 'B', 'C', 'D'];
+const key = new URLSearchParams(location.search).get('key') || '';
+const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+
+let state = null;
+let deadlineLocal = 0;
+let lastPhaseKey = '';
+
+// ── Sound (tiny synth, no files) ──
+let audio = null, muted = false;
+function tone(freq, dur = 0.12, type = 'sine', vol = 0.15, when = 0) {
+  if (muted) return;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const t = audio.currentTime + when;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  start: () => { tone(523, .12); tone(659, .12, 'sine', .15, .1); tone(784, .2, 'sine', .15, .2); },
+  tick: () => tone(880, .05, 'square', .05),
+  reveal: () => { tone(392, .15, 'triangle'); tone(523, .25, 'triangle', .15, .12); },
+  fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', .15, i * .14)),
+};
+$('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? 'Sound: off' : 'Sound: on'; };
+document.addEventListener('click', () => { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); }, { once: true });
+
+// ── Host actions ──
+async function act(action, body = {}) {
+  const res = await fetch(`/api/host/${action}${key ? `?key=${encodeURIComponent(key)}` : ''}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!res.ok) console.warn(action, await res.text());
+}
+$('#endBtn').onclick = () => { if (confirm('End the game and show final scores?')) act('end'); };
+
+document.addEventListener('keydown', e => {
+  if (!state || e.target.tagName === 'SELECT') return;
+  if (![' ', 'Enter', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  if (state.phase === 'lobby' && state.players.length) act('start');
+  else if (state.phase === 'question') act('reveal');
+  else if (state.phase === 'reveal') act('next');
+});
+
+// ── Live connection ──
+function connect() {
+  const es = new EventSource(`/events?role=host${key ? `&key=${encodeURIComponent(key)}` : ''}`);
+  es.onmessage = e => onState(JSON.parse(e.data));
+  es.onerror = () => {};
+}
+connect();
+
+function onState(s) {
+  const prev = state;
+  state = s;
+  if (s.question && s.phase === 'question') deadlineLocal = performance.now() + s.question.remainingMs;
+  const phaseKey = s.phase + ':' + (s.question ? s.question.index : '');
+  if (phaseKey !== lastPhaseKey) {
+    if (s.phase === 'question') sfx.start();
+    if (s.phase === 'reveal') sfx.reveal();
+    if (s.phase === 'final') sfx.fanfare();
+    lastPhaseKey = phaseKey;
+  }
+  render(prev);
+}
+
+// ── Rendering ──
+function render() {
+  const s = state;
+  $('#endBtn').hidden = !(s.phase === 'question' || s.phase === 'reveal');
+  $('#joinHint').innerHTML = s.phase === 'lobby' ? '' : `Join: <strong>${esc(s.joinUrl.replace(/^https?:\/\//, ''))}</strong>`;
+  const main = $('#main');
+  const viewKey = s.phase + ':' + (s.question ? s.question.index : '');
+  if (s.phase === 'question' && main.dataset.view === viewKey) {
+    // Same question, someone answered: refresh just the answered row.
+    const tmp = document.createElement('div');
+    tmp.innerHTML = question(s);
+    main.querySelector('.answered-bar').replaceWith(tmp.querySelector('.answered-bar'));
+    return;
+  }
+  main.dataset.view = viewKey;
+  if (s.phase === 'lobby') main.innerHTML = lobby(s);
+  if (s.phase === 'question') main.innerHTML = question(s);
+  if (s.phase === 'reveal') main.innerHTML = reveal(s);
+  if (s.phase === 'final') main.innerHTML = final(s);
+  wire(s);
+}
+
+function lobby(s) {
+  const st = s.settings;
+  const n = st.categories.length * st.perCategory;
+  const mins = Math.round(n * (st.seconds + 14) / 60);
+  const chips = s.players.length
+    ? s.players.map(p => `<button class="chip pop ${p.online ? '' : 'off'}" data-kick="${esc(p.id)}" title="Click to remove">${esc(p.name)}</button>`).join('')
+    : `<div class="empty">Waiting for players… scan the code to join.</div>`;
+  return `
+  <section class="lobby">
+    <div class="join-card">
+      <h1>Grab your phone<br>and join in</h1>
+      <div class="qr">${s.qr}</div>
+      <div class="join-url">${esc(s.joinUrl.replace(/^https?:\/\//, ''))}</div>
+      <div class="muted">Same Wi-Fi as this screen</div>
+    </div>
+    <div class="lobby-side">
+      <div class="panel roster">
+        <h2>Players · ${s.players.length}</h2>
+        <div class="chips">${chips}</div>
+      </div>
+      <div class="panel settings">
+        <h2>Game</h2>
+        <div class="cats">
+          ${s.categories.map(c => `<button class="cat ${st.categories.includes(c) ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)} <span class="muted">${s.available[c]}</span></button>`).join('')}
+        </div>
+        <div class="row">
+          <label>Questions per category
+            <select id="per">${[2, 3, 4, 5, 6, 8].map(v => `<option ${v === st.perCategory ? 'selected' : ''}>${v}</option>`).join('')}</select>
+          </label>
+          <label>Seconds to answer
+            <select id="secs">${[15, 20, 25, 30].map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
+          </label>
+        </div>
+        <div class="start-row">
+          <span class="muted">${n} questions · about ${mins} min</span>
+          <button class="btn" id="start" ${s.players.length ? '' : 'disabled'}>Start game</button>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function optionCards(q, counts) {
+  return `<div class="opts">${q.options.map((o, i) => {
+    const cls = q.correct === undefined ? '' : (i === q.correct ? 'win' : 'dim');
+    const count = counts ? `<span class="count">${counts[i]}</span>` : '';
+    return `<div class="opt opt-${i} ${cls}"><span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span>${count}</div>`;
+  }).join('')}</div>`;
+}
+
+function topBar(q, withTimer) {
+  return `<div class="q-top">
+    <span class="tag">Question ${q.index} of ${q.total}</span>
+    <span class="tag" style="color:var(--gold)">${esc(q.category)}</span>
+    ${withTimer ? `<div class="timer-track"><div class="timer-fill" id="tfill"></div></div><span class="secs" id="secs"></span>` : ''}
+  </div>`;
+}
+
+function question(s) {
+  const q = s.question;
+  const online = s.players.filter(p => p.online || p.answered);
+  return `
+    ${topBar(q, true)}
+    <div class="q-text"><h1 class="rise">${esc(q.text)}</h1></div>
+    ${optionCards(q)}
+    <div class="answered-bar">
+      <span><strong style="color:var(--ink)">${s.answeredCount}</strong> of ${online.length} answered</span>
+      <div class="dots">${online.map(p => `<span class="dot ${p.answered ? 'yes' : ''}">${esc(p.name)}</span>`).join('')}</div>
+    </div>`;
+}
+
+function reveal(s) {
+  const q = s.question;
+  const last = q.index === q.total;
+  const nRight = s.players.filter(p => p.correct).length;
+  return `
+    ${topBar(q, false)}
+    <section class="reveal" style="margin-top:1.4vw">
+      <div class="left">
+        <div class="q-text"><h1>${esc(q.text)}</h1></div>
+        ${optionCards(q, s.counts)}
+        <div class="answered-bar"><span>${nRight} of ${s.players.length} got it right</span></div>
+      </div>
+      <div class="board">
+        <div class="panel" style="flex:1; min-height:0; display:flex; flex-direction:column">
+          <h2>Standings</h2>
+          <ol>${s.players.map((p, i) => `
+            <li class="rise ${p.rank === 1 ? 'first' : ''}" style="animation-delay:${i * 40}ms">
+              <span class="rk">${p.rank}</span>
+              <span class="nm">${esc(p.name)}${p.streak >= 3 ? ` <span title="${p.streak} in a row">🔥</span>` : ''}</span>
+              <span class="gain ${p.gain ? '' : 'zero'}">${p.gain ? '+' + p.gain : '—'}</span>
+              <span class="sc">${p.score.toLocaleString()}</span>
+            </li>`).join('')}
+          </ol>
+        </div>
+        <div class="next-row">
+          <span class="hint">Space or → to continue</span>
+          <button class="btn" id="next">${last ? 'Final results' : 'Next question'}</button>
+        </div>
+      </div>
+    </section>`;
+}
+
+function final(s) {
+  const [a, b, c] = s.players;
+  const step = (p, place) => p ? `
+    <div class="step p${place} rise" style="animation-delay:${(4 - place) * 250}ms">
+      <div class="who">${esc(p.name)}</div>
+      <div class="pts">${p.score.toLocaleString()} pts</div>
+      <div class="block">${place}</div>
+    </div>` : '';
+  const rest = s.players.slice(3);
+  return `
+    <section class="final">
+      <h1>${!a ? 'Game over' : (b && b.score === a.score ? "It's a tie at the top!" : `${esc(a.name)} wins!`)}</h1>
+      <div class="podium">${step(b, 2)}${step(a, 1)}${step(c, 3)}</div>
+      ${rest.length ? `<div class="rest">${rest.map(p => `<span>${ordinal(p.rank)} · ${esc(p.name)} · ${p.score.toLocaleString()}</span>`).join('')}</div>` : ''}
+      <button class="btn" id="again">Play again with new questions</button>
+    </section>`;
+}
+
+function wire(s) {
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on('#start', () => act('start'));
+  on('#next', () => act('next'));
+  on('#again', () => act('lobby'));
+  document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {
+    const c = el.dataset.cat;
+    const cats = s.settings.categories.includes(c) ? s.settings.categories.filter(x => x !== c) : [...s.settings.categories, c];
+    if (cats.length) act('settings', { ...s.settings, categories: s.categories.filter(x => cats.includes(x)) });
+  });
+  const per = $('#per'), secs = $('#secs');
+  if (per) per.onchange = () => act('settings', { ...s.settings, perCategory: Number(per.value) });
+  if (secs) secs.onchange = () => act('settings', { ...s.settings, seconds: Number(secs.value) });
+  document.querySelectorAll('[data-kick]').forEach(el => el.onclick = () => {
+    if (confirm(`Remove ${el.textContent} from the game?`)) act('kick', { id: el.dataset.kick });
+  });
+}
+
+// ── Countdown ──
+let lastSec = null;
+function frame() {
+  if (state && state.phase === 'question') {
+    const total = state.question.seconds * 1000;
+    const left = Math.max(0, deadlineLocal - performance.now());
+    const fill = $('#tfill'), secs = $('#secs');
+    if (fill) { fill.style.transform = `scaleX(${left / total})`; fill.classList.toggle('low', left < 5000); }
+    const sec = Math.ceil(left / 1000);
+    if (secs) secs.textContent = sec;
+    if (sec !== lastSec && sec <= 5 && sec > 0) sfx.tick();
+    lastSec = sec;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

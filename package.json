@@ -1,0 +1,16 @@
+{
+  "name": "family-trivia",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Trivia for family game night: one shared screen, everyone answers on their phone.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

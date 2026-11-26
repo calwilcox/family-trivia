@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16151d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Family Trivia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  #app { min-height: 100dvh; display: flex; flex-direction: column; padding: max(16px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); gap: 14px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .bar .who { font-weight: 700; }
+  .bar .pts { font-variant-numeric: tabular-nums; color: var(--gold); font-weight: 700; }
+  .center { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 14px; }
+  h1 { font-family: var(--serif); font-size: 34px; line-height: 1.1; margin: 0; }
+  h2 { font-family: var(--serif); font-size: 24px; font-weight: 500; margin: 0; line-height: 1.25; }
+  .big { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  form { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+  input { font: inherit; font-size: 20px; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink); text-align: center; outline: none; }
+  input:focus { border-color: var(--gold); }
+  form .btn { font-size: 20px; padding: 16px; }
+  .err { color: var(--bad); min-height: 1.2em; font-size: 15px; }
+  .link { background: none; color: var(--muted); text-decoration: underline; font-size: 14px; }
+
+  .meta { display: flex; gap: 8px; font-size: 13px; color: var(--muted); }
+  .meta .cat { color: var(--gold); font-weight: 700; }
+  .qtext { font-family: var(--serif); font-size: 20px; line-height: 1.3; }
+  .answers { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: flex-end; }
+  .ans { display: flex; align-items: center; gap: 12px; text-align: left; padding: 16px; border-radius: 16px; font-size: 18px; font-weight: 700; min-height: 64px; transition: opacity .2s, transform .1s; }
+  .ans:active { transform: scale(.98); }
+  .ans.dim { opacity: .25; }
+  .ans.chosen { outline: 3px solid #fff; outline-offset: 2px; }
+  .ans.right { outline: 3px solid #fff; outline-offset: 2px; }
+  .locked { text-align: center; color: var(--muted); font-size: 15px; min-height: 1.3em; }
+
+  .result { border-radius: 24px; padding: 28px 20px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .result.good { background: linear-gradient(160deg, #2e7d5b, #1f5a42); }
+  .result.bad { background: linear-gradient(160deg, #8e3740, #5e242b); }
+  .result .label { font-family: var(--serif); font-size: 32px; font-weight: 700; }
+  .stat { display: flex; gap: 24px; justify-content: center; }
+  .stat div { display: flex; flex-direction: column; gap: 2px; }
+  .stat strong { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .correct-was { background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-size: 16px; }
+  .podium-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 320px; }
+  .podium-list li { display: flex; justify-content: space-between; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-weight: 700; }
+  .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app"><div class="center muted">Connecting…</div></div>
+<div class="offline" id="offline" hidden>Reconnecting…</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LETTERS = ['A', 'B', 'C', 'D'];
+const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+
+const ID_KEY = 'family-trivia-id', NAME_KEY = 'family-trivia-name';
+let id = localStorage.getItem(ID_KEY);
+if (!id) {
+  id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  localStorage.setItem(ID_KEY, id);
+}
+
+let state = null, renderKey = '', deadlineLocal = 0, pending = null, editingName = false;
+
+// ── Connection, with a watchdog for phones that went to sleep ──
+let es = null, lastSeen = Date.now();
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/events?id=${encodeURIComponent(id)}`);
+  es.onmessage = e => { lastSeen = Date.now(); $('#offline').hidden = true; onState(JSON.parse(e.data)); };
+  es.addEventListener('ping', () => { lastSeen = Date.now(); $('#offline').hidden = true; });
+  es.onerror = () => { $('#offline').hidden = false; };
+}
+connect();
+setInterval(() => { if (Date.now() - lastSeen > 20000) { lastSeen = Date.now(); connect(); } }, 5000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - lastSeen > 9000) connect();
+});
+
+async function post(path, body) {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  return { ok: res.ok, ...data };
+}
+
+function onState(s) {
+  if (s.phase === 'question' && s.question) deadlineLocal = performance.now() + s.question.remainingMs;
+  if (s.phase !== 'question') pending = null;
+  state = s;
+  render();
+}
+
+// ── Screens ──
+function render() {
+  const s = state;
+  if (!s) return;
+  // Skip re-rendering when nothing this player can see has changed (keeps taps from being swallowed).
+  const keyObj = { ...s, question: s.question ? { ...s.question, remainingMs: 0 } : null, pending, editingName };
+  const key = JSON.stringify(keyObj);
+  if (key === renderKey) return;
+  renderKey = key;
+
+  const app = $('#app');
+  if ((!s.joined || editingName) && $('#join')) return; // don't wipe a name mid-typing
+  if (!s.joined || editingName) return void (app.innerHTML = joinScreen(), wireJoin());
+  const bar = `<div class="bar"><span class="who">${esc(s.me.name)}</span><span class="pts">${s.me.score.toLocaleString()} pts</span></div>`;
+
+  if (s.phase === 'lobby') {
+    app.innerHTML = `${bar}
+      <div class="center">
+        <h1 class="pop">You're in!</h1>
+        <p class="muted" style="font-size:18px">Look up at the TV.<br>The game starts soon.</p>
+        <p class="muted">${s.playerCount} player${s.playerCount === 1 ? '' : 's'} joined</p>
+        <button class="link" id="rename">Change my name</button>
+      </div>`;
+    $('#rename').onclick = () => { editingName = true; render(); };
+  }
+
+  if (s.phase === 'question') {
+    const q = s.question;
+    const mine = pending ?? s.myAnswer;
+    app.innerHTML = `${bar}
+      <div class="meta"><span>Q${q.index}/${q.total}</span><span>·</span><span class="cat">${esc(q.category)}</span></div>
+      <div class="timer-track"><div class="timer-fill" id="tfill"></div></div>
+      <div class="qtext">${esc(q.text)}</div>
+      <div class="answers">
+        ${q.options.map((o, i) => `
+          <button class="ans opt-${i} ${mine == null ? '' : (mine === i ? 'chosen' : 'dim')}" data-i="${i}" ${mine == null ? '' : 'disabled'}>
+            <span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span>
+          </button>`).join('')}
+      </div>
+      <div class="locked">${mine == null ? '' : 'Locked in. Waiting for everyone…'}</div>`;
+    app.querySelectorAll('.ans').forEach(b => b.onclick = () => answer(Number(b.dataset.i)));
+  }
+
+  if (s.phase === 'reveal') {
+    const q = s.question, r = s.result;
+    const answered = s.myAnswer != null;
+    const label = r.correct ? 'Correct!' : (answered ? 'Not quite' : "Time's up");
+    app.innerHTML = `${bar}
+      <div class="center">
+        <div class="result ${r.correct ? 'good' : 'bad'} pop">
+          <div class="label">${label}</div>
+          <div class="big">${r.correct ? '+' + r.gain : '+0'}</div>
+          ${s.me.streak >= 2 ? `<div>🔥 ${s.me.streak} in a row</div>` : ''}
+        </div>
+        ${r.correct ? '' : `<div class="correct-was">Answer: <strong>${esc(q.options[q.correct])}</strong></div>`}
+        <div class="stat">
+          <div><strong>${ordinal(s.me.rank)}</strong><span>Place</span></div>
+          <div><strong>${s.me.score.toLocaleString()}</strong><span>Points</span></div>
+        </div>
+      </div>`;
+    if (navigator.vibrate) navigator.vibrate(r.correct ? 40 : [30, 60, 30]);
+  }
+
+  if (s.phase === 'final') {
+    app.innerHTML = `${bar}
+      <div class="center">
+        <p class="muted" style="margin:0">You finished</p>
+        <div class="big pop">${ordinal(s.me.rank)}</div>
+        <p class="muted" style="margin:0 0 10px">${s.me.score.toLocaleString()} points</p>
+        <ol class="podium-list">
+          ${s.podium.map((p, i) => `<li><span>${['🥇', '🥈', '🥉'][i]} ${esc(p.name)}</span><span>${p.score.toLocaleString()}</span></li>`).join('')}
+        </ol>
+      </div>`;
+  }
+}
+
+function joinScreen() {
+  const s = state;
+  const current = s.joined ? s.me.name : (localStorage.getItem(NAME_KEY) || '');
+  return `
+    <div class="center">
+      <h1>Family <span style="color:var(--gold)">Trivia</span></h1>
+      <p class="muted">${s.phase === 'lobby' ? 'Enter your name to join.' : 'A game is underway. Jump in!'}</p>
+      <form id="join">
+        <input id="name" maxlength="18" placeholder="Your name" autocomplete="nickname" autocapitalize="words" value="${esc(current)}">
+        <button class="btn" type="submit">${s.joined ? 'Save' : 'Join'}</button>
+        <div class="err" id="err"></div>
+      </form>
+    </div>`;
+}
+
+function wireJoin() {
+  const input = $('#name');
+  if (!input.value) input.focus();
+  $('#join').onsubmit = async e => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) return void ($('#err').textContent = 'Please enter a name');
+    const res = await post('/api/join', { id, name });
+    if (!res.ok) return void ($('#err').textContent = res.error || 'Could not join');
+    localStorage.setItem(NAME_KEY, name);
+    editingName = false;
+    renderKey = '';
+    render();
+  };
+}
+
+async function answer(i) {
+  if (pending != null || state.myAnswer != null) return;
+  pending = i;
+  if (navigator.vibrate) navigator.vibrate(15);
+  render();
+  const res = await post('/api/answer', { id, choice: i });
+  if (!res.ok && res.error !== 'Already answered') {
+    pending = null;
+    render();
+    const el = document.querySelector('.locked');
+    if (el) el.textContent = res.error || 'Could not send answer';
+  }
+}
+
+// ── Countdown bar ──
+function frame() {
+  if (state && state.phase === 'question' && state.question) {
+    const fill = $('#tfill');
+    if (fill) {
+      const left = Math.max(0, deadlineLocal - performance.now());
+      fill.style.transform = `scaleX(${left / (state.question.seconds * 1000)})`;
+      fill.classList.toggle('low', left < 5000);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
