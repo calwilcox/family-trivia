@@ -42,10 +42,10 @@ Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quic
 ## Playing
 
 1. Everyone scans the QR code and enters a name.
-2. On the host screen, pick the categories, the number of questions per category, and the seconds to answer. Then press **Start game**.
+2. On the host screen, pick the categories, the number of questions per category, and the seconds to answer. Then press **Begin**.
 3. Each question reveals once everyone has answered or time runs out. Press **Space** (or →, or **Next question**) to continue.
-4. Scoring: a correct answer earns 500 to 1,000 points. The faster you answer, the more you get. Three right in a row earns a 🔥.
-5. At the end, **Play again** keeps the same players and uses questions you haven't seen yet.
+4. Scoring: a correct answer earns 500 to 1,000 points. The faster you answer, the more you get. Three right in a row earns a ✦ by your name.
+5. At the end, **Another round** keeps the same players and uses questions you haven't seen yet.
 
 Other details:
 
