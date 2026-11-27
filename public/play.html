@@ -8,77 +8,77 @@
 <title>Family Trivia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <style>
   body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   #app { min-height: 100dvh; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); gap: 14px; }
   .bar { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 5px solid; border-image: linear-gradient(90deg, var(--opt-0) 0 25%, var(--opt-1) 25% 50%, var(--opt-2) 50% 75%, var(--opt-3) 75% 100%) 1; }
-  .bar .who { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1; }
-  .bar .pts { font-size: 15px; color: var(--ink-2); }
+  .bar .who { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1; }
+  .bar .pts { font-size: 17px; color: var(--ink-2); }
   .center { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 14px; }
-  h1 { font-family: var(--display); font-weight: 600; font-size: 46px; line-height: .95; margin: 0; }
-  h1 em { color: var(--accent); font-weight: 500; }
-  .lede { font-style: italic; color: var(--ink-2); font-size: 19px; line-height: 1.4; margin: 0; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: 48px; line-height: .95; margin: 0; }
+  h1 em { color: var(--accent); font-weight: 600; }
+  .lede { font-style: italic; color: var(--ink-2); font-size: 21px; font-weight: 500; line-height: 1.4; margin: 0; }
   .ornament { font-size: 24px; }
   .big { font-family: var(--display); font-size: 72px; font-weight: 700; line-height: 1; }
   form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
-  input { font: inherit; font-size: 24px; font-family: var(--display); font-weight: 600; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); text-align: center; outline: none; border-radius: 0; }
+  input { font: inherit; font-size: 26px; font-family: var(--serif); font-weight: 700; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); text-align: center; outline: none; border-radius: 0; }
   input::placeholder { color: var(--muted); font-style: italic; font-weight: 500; }
   input:focus { border-bottom-color: var(--accent); }
   form .btn { font-size: 20px; padding: 14px; }
   .err { color: var(--bad); min-height: 1.2em; font-style: italic; }
 
-  .meta { display: flex; align-items: baseline; gap: 8px; font-size: 15px; color: var(--ink-2); }
-  .meta .num { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--ink); font-variant-caps: normal; }
+  .meta { display: flex; align-items: baseline; gap: 8px; font-size: 17px; color: var(--ink-2); }
+  .meta .num { font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--ink); font-variant-caps: normal; }
 
-  .qtext { font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; }
+  .qtext { font-family: var(--serif); font-weight: 600; font-size: 26px; line-height: 1.22; }
   .answers { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: flex-end; }
-  .ans { width: 100%; text-align: left; padding: 15px 16px; font-size: 20px; font-weight: 500; min-height: 62px; transition: opacity .2s, background .2s, color .2s, transform .08s; }
+  .ans { width: 100%; text-align: left; padding: 15px 16px; font-size: 21px; font-weight: 600; min-height: 64px; transition: opacity .2s, background .2s, color .2s, transform .08s; }
   .ans .letter { font-size: 26px; }
   .ans:active { transform: translateY(1px); }
-  .kicker { color: var(--cat, var(--accent)); font-size: 14px; }
-  .pquote { margin: 0; font-family: var(--display); font-style: italic; font-weight: 500; font-size: 26px; line-height: 1.18; }
+  .kicker { color: var(--cat, var(--accent)); font-size: 16px; }
+  .pquote { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 26px; line-height: 1.25; }
   .pquote::before { content: '“'; color: var(--cat); }
   .pquote::after { content: '”'; color: var(--cat); }
   .numform { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-  .numinput { width: 100%; font-family: var(--display); font-size: 46px; font-weight: 700; padding: 6px 4px; border-bottom-width: 2px; border-bottom-color: var(--cat); }
+  .numinput { width: 100%; font-family: var(--serif); font-size: 46px; font-weight: 700; padding: 6px 4px; border-bottom-width: 2px; border-bottom-color: var(--cat); }
   .numform .btn { width: 100%; font-size: 20px; padding: 14px; }
   .mynum { display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 2px; }
-  .mynum strong { font-family: var(--display); font-size: 48px; line-height: 1.05; }
+  .mynum strong { font-family: var(--serif); font-weight: 700; font-size: 48px; line-height: 1.05; }
   .olist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .oitem { padding: 13px 14px; min-height: 60px; font-size: 19px; font-weight: 500; background: var(--card);
+  .oitem { padding: 13px 14px; min-height: 62px; font-size: 21px; font-weight: 600; background: var(--card);
            touch-action: none; cursor: grab; position: relative; transition: transform .18s ease, box-shadow .18s ease; }
   .oitem .pos { font-family: var(--display); font-weight: 700; font-size: 21px; color: var(--cat); width: 1.6em; flex: none; }
   .oitem .grip { margin-left: auto; color: var(--muted); font-size: 22px; line-height: 1; padding-left: 8px; }
   .oitem.dragging { transition: none; z-index: 5; cursor: grabbing; border-color: var(--cat); box-shadow: 0 20px 40px -14px rgba(23, 22, 26, .5); }
   .olist.done .oitem { cursor: default; opacity: .85; }
-  #lock { width: 100%; padding: 14px; font-size: 19px; margin-top: 4px; }
-  .mini-seq { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; text-align: left; }
+  #lock { width: 100%; padding: 14px; font-size: 20px; margin-top: 4px; }
+  .mini-seq { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 6px; font-size: 18px; font-weight: 600; text-align: left; }
   .mini-seq .rk { font-family: var(--display); font-weight: 700; color: var(--cat); width: 2.7em; flex: none; white-space: nowrap; }
   .mini-seq li.hit > span:nth-child(2) { font-weight: 700; }
   .mini-seq li.hit .rk::after { content: ' ✓'; color: var(--emerald); font-family: var(--serif); font-size: .8em; }
   .locked { text-align: center; color: var(--muted); font-style: italic; min-height: 1.3em; }
 
   .verdict { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 0 34px; width: 100%; border-radius: 4px; color: #fff; animation: fade-up .45s ease-out both; }
-  .verdict .label { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 40px; }
+  .verdict .label { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 42px; }
   .verdict.good { background: var(--emerald); box-shadow: 0 18px 36px -22px var(--emerald); }
   .verdict.bad { background: var(--crimson); box-shadow: 0 18px 36px -22px var(--crimson); }
   .verdict.bad .big { opacity: .7; }
   .verdict .ornament { color: var(--saffron); }
   .verdict .it { color: rgba(255,255,255,.85) !important; }
-  .correct-was { font-size: 18px; color: var(--ink-2); }
-  .correct-was strong { font-family: var(--display); font-weight: 700; font-size: 1.2em; color: var(--ink); }
+  .correct-was { font-size: 20px; color: var(--ink-2); font-weight: 500; }
+  .correct-was strong { font-family: var(--serif); font-weight: 700; font-size: 1.2em; color: var(--ink); }
   .stat { display: flex; gap: 36px; justify-content: center; }
   .stat div { display: flex; flex-direction: column; gap: 0; }
   .stat strong { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.1; }
-  .stat span { color: var(--muted); font-size: 15px; }
-  .podium-list { width: 100%; max-width: 320px; font-size: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .stat span { color: var(--muted); font-size: 16px; }
+  .podium-list { width: 100%; max-width: 320px; font-size: 21px; display: flex; flex-direction: column; gap: 6px; }
   .podium-list .rk { font-family: var(--display); font-weight: 700; width: 1.6em; }
   .podium-list li:nth-child(1) .rk { color: #b7810c; }
   .podium-list li:nth-child(2) .rk { color: var(--cobalt); }
   .podium-list li:nth-child(3) .rk { color: var(--tangerine); }
-  .podium-list .nm { font-family: var(--display); font-weight: 600; }
+  .podium-list .nm { font-family: var(--serif); font-weight: 700; }
   .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--rule); box-shadow: 0 8px 20px -12px rgba(0,0,0,.4); padding: 6px 14px; font-style: italic; color: var(--muted); }
 </style>
 </head>
