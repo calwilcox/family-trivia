@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
-import { QUESTIONS, CATEGORIES } from './questions.js';
+import { QUESTIONS, CATEGORIES, WEIGHTS } from './questions.js';
 
 const PORT = Number(process.env.PORT) || 3030;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -37,14 +37,29 @@ QRCode.toString(JOIN_URL, { type: 'svg', margin: 1, color: { dark: '#1e1b17', li
 // ── Game state ───────────────────────────────────────────────
 const players = new Map(); // id -> { id, name, score, answer, lastGain, lastCorrect, streak }
 const clients = new Set(); // { res, role: 'host'|'player', id }
-const usedQuestions = new Set(); // question keys, so "play again" serves fresh questions
 const qKey = x => [x.q, x.quote || '', x.items ? x.items.map(i => i[0]).join('/') : ''].join('|');
+
+// Questions already played, kept on disk so they never come back, even after a restart.
+// Games with simulated players (testing) are not recorded. PLAYED_FILE overrides the path.
+const PLAYED_FILE = process.env.PLAYED_FILE || path.join(ROOT, 'played.json');
+function loadPlayed() {
+  try { return new Set(JSON.parse(fs.readFileSync(PLAYED_FILE, 'utf8'))); } catch { return new Set(); }
+}
+const played = loadPlayed();
+const usedQuestions = new Set(played); // played for real, plus anything seen this session
+function markUsed(src) {
+  const key = qKey(src);
+  usedQuestions.add(key);
+  if ([...players.values()].some(p => p.bot) || played.has(key)) return;
+  played.add(key);
+  fs.writeFileSync(PLAYED_FILE, JSON.stringify([...played], null, 1));
+}
 const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order, and quote questions
 
 const game = {
   phase: 'lobby', // lobby | question | reveal | final
-  // extraLiterature: Literature gets twice as many questions as each other category.
-  settings: { categories: [...CATEGORIES], perCategory: 4, seconds: 20, extraLiterature: true },
+  // weighted: categories get WEIGHTS[c] × perCategory questions (more literature, film, pop culture).
+  settings: { categories: [...CATEGORIES], perCategory: 4, seconds: 20, weighted: true },
   deck: [],
   index: -1,
   current: null, // { type, c, q, quote, options, correct | answer, scale, unit | dir, details, correctOrder }
@@ -66,7 +81,7 @@ const shuffle = arr => {
 
 // How many questions a category gets this round.
 function countFor(cat, settings = game.settings) {
-  return settings.perCategory * (cat === 'Literature' && settings.extraLiterature ? 2 : 1);
+  return settings.weighted ? Math.max(1, Math.round(settings.perCategory * (WEIGHTS[cat] || 1))) : settings.perCategory;
 }
 
 function buildDeck() {
@@ -74,7 +89,10 @@ function buildDeck() {
   const piles = categories.map(cat => {
     const n = countFor(cat);
     let pool = QUESTIONS.filter(q => q.c === cat && !usedQuestions.has(qKey(q)));
-    if (pool.length < n) pool = QUESTIONS.filter(q => q.c === cat); // recycle if exhausted
+    if (pool.length < n) { // running out: top up with played questions, only as many as needed
+      const seen = shuffle(QUESTIONS.filter(q => q.c === cat && usedQuestions.has(qKey(q))));
+      pool = [...pool, ...seen.slice(0, n - pool.length)];
+    }
     // Mix in the new question types: about a third of each category's questions.
     // Rotate through the kinds (quote, number, order) so a round gets a variety, not three of one.
     const kindOf = x => (x.quote ? 'quote' : x.type);
@@ -123,7 +141,7 @@ function startQuestion() {
   game.index += 1;
   if (game.index >= game.deck.length) return finish();
   const src = game.deck[game.index];
-  usedQuestions.add(qKey(src));
+  markUsed(src);
   const cur = { type: src.type, c: src.c, q: src.q, quote: src.quote || null };
   if (src.type === 'choice') {
     cur.options = shuffle([src.a, ...src.w]);
@@ -322,7 +340,7 @@ function roundPlan() {
   const total = sizes.reduce((a, b) => a + b, 0);
   const special = sizes.reduce((a, n) => a + Math.ceil(n / 3), 0);
   const secs = (total - special) * (seconds + 25) + special * (seconds + 10 + 30);
-  return { total, literature: categories.includes('Literature') ? countFor('Literature') : 0, minutes: Math.round(secs / 60) + 3 };
+  return { total, counts: Object.fromEntries(categories.map((c, i) => [c, sizes[i]])), minutes: Math.round(secs / 60) + 3 };
 }
 
 function hostView() {
@@ -492,8 +510,8 @@ const server = http.createServer(async (req, res) => {
       const cats = Array.isArray(body.categories) ? body.categories.filter(c => CATEGORIES.includes(c)) : game.settings.categories;
       const per = Math.min(10, Math.max(1, Number(body.perCategory) || game.settings.perCategory));
       const secs = Math.min(60, Math.max(5, Number(body.seconds) || game.settings.seconds));
-      const extra = typeof body.extraLiterature === 'boolean' ? body.extraLiterature : game.settings.extraLiterature;
-      game.settings = { categories: cats.length ? cats : game.settings.categories, perCategory: per, seconds: secs, extraLiterature: extra };
+      const weighted = typeof body.weighted === 'boolean' ? body.weighted : game.settings.weighted;
+      game.settings = { categories: cats.length ? cats : game.settings.categories, perCategory: per, seconds: secs, weighted };
       broadcast();
       return json(res, 200, { ok: true });
     }
@@ -511,10 +529,11 @@ const server = http.createServer(async (req, res) => {
     if (action === 'bots') { addBots(Math.min(12, Math.max(1, Number(body.count) || 5))); return json(res, 200, { ok: true }); }
     if (action === 'clear-bots') { removeBots(); return json(res, 200, { ok: true }); }
     if (action === 'reset') {
-      // Test-mode reset: everyone out, fresh question pool.
+      // Test-mode reset: everyone out; forget questions seen while testing (never the real played list).
       clearTimeout(game.timer);
       players.clear();
       usedQuestions.clear();
+      for (const key of played) usedQuestions.add(key);
       toLobby();
       return json(res, 200, { ok: true });
     }

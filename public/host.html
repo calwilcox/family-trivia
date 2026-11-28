@@ -170,7 +170,7 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const key = new URLSearchParams(location.search).get('key') || '';
 const roman = n => { let r = ''; for (const [v, s] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v) { r += s; n -= v; } return r; };
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-const CAT_COLORS = { 'Literature': '#b3263a', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a' };
+const CAT_COLORS = { 'Literature': '#b3263a', 'Film': '#9c6b00', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a' };
 const catColor = c => CAT_COLORS[c] || '#17161a';
 const plain = url => url.replace(/^https?:\/\//, '');
 
@@ -291,10 +291,10 @@ function lobby(s) {
           <label>Seconds to answer
             <select id="secs">${[8, 15, 20, 25, 30].map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
           </label>
-          <button class="cat ${st.extraLiterature ? 'on' : ''}" id="extraLit" style="--cat:${catColor('Literature')}" title="Literature gets twice as many questions">Extra literature<span class="n">×2</span></button>
+          <button class="cat ${st.weighted ? 'on' : ''}" id="weighted" style="--cat:${catColor('Literature')}" title="More literature, film, and pop culture; fewer of the rest">Weighted mix</button>
         </div>
         <div class="start-row">
-          <span class="it muted">${r.total} questions${r.literature ? `, ${r.literature} of them literature` : ''}; about ${r.minutes} minutes</span>
+          <span class="it muted">${r.total} questions (${Object.entries(r.counts).map(([c, n]) => `${n} ${c.toLowerCase()}`).join(', ')}); about ${r.minutes} minutes</span>
           <button class="btn accent" id="start" ${s.players.length ? '' : 'disabled'}>Begin</button>
         </div>
       </div>
@@ -442,7 +442,7 @@ function wire(s) {
   on('#start', () => act('start'));
   on('#next', () => act('next'));
   on('#again', () => act('lobby'));
-  on('#extraLit', () => act('settings', { ...s.settings, extraLiterature: !s.settings.extraLiterature }));
+  on('#weighted', () => act('settings', { ...s.settings, weighted: !s.settings.weighted }));
   document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {
     const c = el.dataset.cat;
     const cats = s.settings.categories.includes(c) ? s.settings.categories.filter(x => x !== c) : [...s.settings.categories, c];
