@@ -13,6 +13,7 @@ import { QUESTIONS, CATEGORIES, WEIGHTS } from './questions.js';
 const PORT = Number(process.env.PORT) || 3030;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
+const NOSLEEP = path.join(ROOT, 'node_modules', 'nosleep.js', 'dist', 'NoSleep.min.js'); // keeps phone screens awake
 const HOST_KEY = crypto.randomBytes(3).toString('hex');
 const TEST_MODE = process.argv.includes('--test');
 
@@ -448,6 +449,10 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && p === '/test') {
     if (!isHost(req, url)) return json(res, 403, { error: 'Test mode only works on the computer running the game' });
     return serveFile(res, 'test.html');
+  }
+  if (req.method === 'GET' && p === '/nosleep.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=3600' });
+    return fs.createReadStream(NOSLEEP).on('error', () => res.end()).pipe(res);
   }
   if (req.method === 'GET' && /^\/[\w.-]+\.(css|js|svg|png|ico)$/.test(p)) return serveFile(res, p.slice(1));
 

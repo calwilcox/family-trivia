@@ -86,6 +86,7 @@
 <div id="app"><div class="center muted it">Connecting…</div></div>
 <div class="offline" id="offline" hidden>Reconnecting…</div>
 
+<script src="/nosleep.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -123,10 +124,28 @@ function connect() {
   es.onerror = () => { $('#offline').hidden = false; };
 }
 connect();
-setInterval(() => { if (Date.now() - lastSeen > 20000) { lastSeen = Date.now(); connect(); } }, 5000);
+// The server pings every 8 seconds, so 12 seconds of silence means the connection is gone.
+setInterval(() => { if (Date.now() - lastSeen > 12000) { lastSeen = Date.now(); connect(); } }, 3000);
+// Waking up, coming back to the tab, or getting Wi-Fi back: reconnect right away rather than wait.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && Date.now() - lastSeen > 9000) connect();
+  if (document.visibilityState === 'visible') { lastSeen = Date.now(); connect(); keepAwake(); }
 });
+window.addEventListener('pageshow', e => { if (e.persisted) connect(); });
+window.addEventListener('online', () => connect());
+
+// ── Keep the screen awake, so phones don't auto-lock mid-game and drop off ──
+// Uses the Wake Lock API where the browser allows it, otherwise a tiny silent looping video
+// (NoSleep.js). Browsers only start it after a tap, so try on every tap until it's running.
+const noSleep = window.NoSleep ? new NoSleep() : null;
+if (noSleep && noSleep.noSleepVideo) noSleep.noSleepVideo.muted = true;
+function keepAwake() {
+  if (!noSleep) return;
+  const video = noSleep.noSleepVideo;
+  if (noSleep.isEnabled && !(video && video.paused)) return;
+  noSleep.enable().catch(() => {});
+}
+document.addEventListener('click', keepAwake, true);
+document.addEventListener('touchend', keepAwake, true);
 
 async function post(path, body) {
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
