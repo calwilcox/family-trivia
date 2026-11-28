@@ -371,9 +371,12 @@ function wireDrag(list) {
         const maxDy = rects[rects.length - 1].bottom - me.bottom;
         const dy = Math.max(minDy, Math.min(maxDy, ev.clientY - startY));
         el.style.transform = `translateY(${dy}px) scale(1.02)`;
-        // New position = how many other items' midpoints sit above the dragged item's center.
-        const center = me.top + me.height / 2 + dy;
-        const next = items.filter((_, k) => k !== from && rects[k].top + rects[k].height / 2 < center).length;
+        // An item above swaps down once the dragged item's top edge passes its middle; an item
+        // below swaps up once the bottom edge does. (Comparing centers made the first and last
+        // slots unreachable: the drag is clamped to the list, so the centers could only tie.)
+        const top = me.top + dy, bottom = me.bottom + dy;
+        const mid = k => rects[k].top + rects[k].height / 2;
+        const next = items.filter((_, k) => (k < from && mid(k) <= top) || (k > from && mid(k) < bottom)).length;
         if (next !== to) { to = next; if (navigator.vibrate) navigator.vibrate(8); }
         const room = me.height + gap; // space the dragged item leaves behind
         items.forEach((other, k) => {
