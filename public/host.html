@@ -178,6 +178,26 @@
   .sk-word { font-family: var(--display); font-weight: 700; font-size: clamp(48px, 5.6vw, 116px); line-height: 1; color: var(--accent); margin-top: -.6vw; }
   .sk-side .board { flex: 1; }
   .sk-side .next-row { margin-top: 0; }
+
+  /* Repartee */
+  .rp-blank { display: inline-block; width: 3.2em; border-bottom: .09em solid var(--accent); transform: translateY(-.15em); }
+  .rp-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: 4vh; }
+  .rp-q { padding-bottom: .6vw; }
+  .rp-q h1 { max-width: 34ch; }
+  .rp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vw; margin-top: .6vw; }
+  .rp-cards.many { grid-template-columns: repeat(auto-fit, minmax(28vw, 1fr)); gap: .8vw 1.4vw; }
+  .rp-card { align-items: flex-start; padding: 1.4vw 1.6vw; font-size: clamp(24px, 2.7vw, 54px); font-weight: 600; min-height: 22vh; animation: fade-up .45s ease-out both; transition: opacity .35s, background .35s, color .35s; }
+  .rp-cards.many .rp-card { min-height: 0; padding: .9vw 1.3vw; font-size: clamp(19px, 1.9vw, 38px); }
+  .rp-card .letter { font-size: 1.1em; }
+  .rp-body { display: flex; flex-direction: column; gap: .5vw; flex: 1; }
+  .rp-text { line-height: 1.2; }
+  .rp-by { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3em .8em; font-size: .62em; font-weight: 600; }
+  .rp-votes { opacity: .9; }
+  .rp-gain { font-style: italic; font-weight: 700; }
+  .rp-bar { height: 6px; background: rgba(0,0,0,.08); border-radius: 3px; overflow: hidden; }
+  .rp-bar span { display: block; height: 100%; background: currentColor; opacity: .7; transition: width .8s ease-out; }
+  .rp-card.dim { opacity: .55; }
+  .rp-scores { flex: 1; display: flex; flex-direction: column; min-height: 0; max-width: 1100px; width: 100%; margin: 1.4vw auto 0; }
 </style>
 </head>
 <body>
@@ -197,6 +217,7 @@
 
 <script src="/sketch-canvas.js"></script>
 <script src="/sketch-host.js"></script>
+<script src="/repartee-host.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -248,9 +269,9 @@ document.addEventListener('keydown', e => {
   if (!state || e.target.tagName === 'SELECT') return;
   if (![' ', 'Enter', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault();
-  if (state.phase === 'lobby' && state.players.some(p => state.mode === 'trivia' || !p.bot)) act('start');
-  else if (state.phase === 'question' || state.phase === 'draw') act('reveal');
-  else if (state.phase === 'reveal') act('next');
+  if (state.phase === 'lobby' && $('#start') && !$('#start').disabled) act('start');
+  else if (state.phase === 'question' || state.phase === 'draw' || state.phase === 'vote') act('reveal');
+  else if (['reveal', 'result', 'scores'].includes(state.phase)) act('next');
 });
 
 // ── Live connection ──
@@ -259,14 +280,22 @@ es.onmessage = e => onState(JSON.parse(e.data));
 es.addEventListener('draw', e => sketchOnDraw(JSON.parse(e.data)));
 
 // The question or drawing turn that's on the clock, if any.
-const timed = s => (s.phase === 'question' ? s.question : (s.phase === 'pick' || s.phase === 'draw') ? s.turn : null);
+const timed = s => (s.phase === 'question' ? s.question : (s.phase === 'pick' || s.phase === 'draw') ? s.turn
+  : (s.phase === 'write' || s.phase === 'vote') ? s.rp : null);
+
+// Names and blurbs for each game, on the masthead and the lobby's title page.
+const MODE_TEXT = {
+  trivia: { title: 'Trivia', kicker: 'An evening of questions', sub: 'On letters, history, geography, the screen, and the games we watch.', again: 'questions' },
+  sketch: { title: 'Sketchbook', kicker: 'An evening of pictures', sub: 'One of us draws on a phone. Everyone else guesses on theirs.', again: 'words' },
+  repartee: { title: 'Repartee', kicker: 'An evening of wit', sub: 'Write the funniest answer. The room decides who wins.', again: 'prompts' },
+};
 
 function onState(s) {
   state = s;
   if (timed(s)) deadlineLocal = performance.now() + timed(s).remainingMs;
-  const phaseKey = s.phase + ':' + (s.question ? s.question.index : s.turn ? s.turn.no : '');
+  const phaseKey = s.phase + ':' + (s.question ? s.question.index : s.turn ? s.turn.no : s.rp ? s.rp.round + '.' + (s.rp.no || 0) : '');
   if (phaseKey !== lastPhaseKey) {
-    if (s.phase === 'question' || s.phase === 'draw') sfx.start();
+    if (['question', 'draw', 'write', 'vote'].includes(s.phase)) sfx.start();
     if (s.phase === 'reveal') sfx.reveal();
     if (s.phase === 'final') sfx.fanfare();
     lastPhaseKey = phaseKey;
@@ -279,9 +308,10 @@ function render() {
   const s = state;
   $('#endBtn').hidden = ['lobby', 'final'].includes(s.phase);
   $('#joinHint').innerHTML = s.phase === 'lobby' ? '' : `Join at <strong>${esc(plain(s.joinUrl))}</strong>`;
-  $('#mastTitle').innerHTML = `Family <em>${s.mode === 'sketch' ? 'Sketchbook' : 'Trivia'}</em>`;
+  $('#mastTitle').innerHTML = `Family <em>${MODE_TEXT[s.mode].title}</em>`;
   const main = $('#main');
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, main);
+  if (s.mode === 'repartee' && s.rp) return renderRepartee(s, main);
   const viewKey = s.phase + ':' + (s.question ? s.question.index : '');
   if (s.phase === 'question' && main.dataset.view === viewKey) {
     // Same question, someone answered: refresh just the answered row.
@@ -292,7 +322,7 @@ function render() {
   }
   main.dataset.view = viewKey;
   main.style.setProperty('--cat', s.question ? catColor(s.question.category) : 'var(--accent)');
-  if (s.phase === 'lobby') main.innerHTML = s.mode === 'sketch' ? lobby(s, sketchSettings(s)) : lobby(s, triviaSettings(s));
+  if (s.phase === 'lobby') main.innerHTML = lobby(s, { trivia: triviaSettings, sketch: sketchSettings, repartee: reparteeSettings }[s.mode](s));
   if (s.phase === 'question') main.innerHTML = question(s);
   if (s.phase === 'reveal') main.innerHTML = reveal(s);
   if (s.phase === 'final') main.innerHTML = final(s);
@@ -300,16 +330,16 @@ function render() {
 }
 
 function lobby(s, settings) {
-  const sketch = s.mode === 'sketch';
+  const text = MODE_TEXT[s.mode];
   const cast = s.players.length
     ? `<div class="cast">${s.players.map((p, i) => `<button class="${p.online ? '' : 'off'} ${p.bot ? 'bot' : ''}" data-kick="${esc(p.id)}" title="Click to remove" style="animation-delay:${i * 30}ms">${esc(p.name)}</button>`).join('')}</div>`
     : `<div class="empty">The stage is empty. Scan the code to take your seat.</div>`;
   return `
   <section class="lobby">
     <div class="titlepage">
-      <div class="kicker sc">${sketch ? 'An evening of pictures' : 'An evening of questions'}</div>
-      <h1>Family<br><em>${sketch ? 'Sketchbook' : 'Trivia'}</em></h1>
-      <p class="sub">${sketch ? 'One of us draws on a phone. Everyone else guesses on theirs.' : 'On letters, history, geography, the screen, and the games we watch.'}</p>
+      <div class="kicker sc">${text.kicker}</div>
+      <h1>Family<br><em>${text.title}</em></h1>
+      <p class="sub">${text.sub}</p>
       <div class="ornament">❦</div>
       <div class="qr-frame"><div class="qr">${s.qr}</div></div>
       <div class="join-caption"><span class="sc">Scan to take your seat</span><br><span class="url">${esc(plain(s.joinUrl))}</span></div>
@@ -481,7 +511,7 @@ function final(s) {
       <h1>${!a ? 'The evening is over' : (tie ? 'A tie at the top' : `The laurels go to ${esc(a.name)}`)}</h1>
       <div class="laurels">${place(b, 2)}<div class="vrule"></div>${place(a, 1)}<div class="vrule"></div>${place(c, 3)}</div>
       ${rest.length ? `<div class="rest">${rest.map(p => `<span><b>${p.rank}</b>${esc(p.name)} · ${p.score.toLocaleString()}</span>`).join('')}</div>` : ''}
-      <button class="btn accent" id="again">Another round, new ${s.mode === 'sketch' ? 'words' : 'questions'}</button>
+      <button class="btn accent" id="again">Another round, new ${MODE_TEXT[s.mode].again}</button>
     </section>`;
 }
 
@@ -492,6 +522,7 @@ function wire(s) {
   on('#again', () => act('lobby'));
   document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => act('mode', { mode: el.dataset.mode }));
   if (s.mode === 'sketch' && s.phase === 'lobby') wireSketchSettings(s);
+  if (s.mode === 'repartee' && s.phase === 'lobby') wireReparteeSettings(s);
   on('#weighted', () => act('settings', { ...s.settings, weighted: !s.settings.weighted }));
   document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {
     const c = el.dataset.cat;

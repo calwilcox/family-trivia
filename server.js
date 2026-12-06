@@ -1,6 +1,6 @@
 // Family game night server: one host screen (/host), players join from phones (/).
 // Live updates go out over Server-Sent Events; players post to a tiny JSON API.
-// Each game lives in games/: trivia.js and sketch.js (the drawing game). This file holds
+// Each game lives in games/: trivia.js, sketch.js (drawing) and repartee.js (funny answers). This file holds
 // what they share: players, connections, the lobby, scores, and played-question history.
 
 import http from 'node:http';
@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { createTrivia } from './games/trivia.js';
 import { createSketch } from './games/sketch.js';
+import { createRepartee } from './games/repartee.js';
 
 const PORT = Number(process.env.PORT) || 3030;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -58,7 +59,7 @@ function markUsed(key) {
 }
 
 // phase: lobby | final, or the current game's own phases
-// (trivia: question | reveal; sketch: pick | draw | reveal)
+// (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result | scores)
 const game = { mode: 'trivia', phase: 'lobby' };
 
 const shuffle = arr => {
@@ -99,7 +100,7 @@ function toLobby() {
 }
 
 const ctx = { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish };
-const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx) };
+const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), repartee: createRepartee(ctx) };
 const mode = () => MODES[game.mode];
 
 // ── Test-mode bots: simulated players that play on their own ──
@@ -259,7 +260,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
 
-  // Game actions from phones: /api/answer (trivia), /api/act/pick|draw|guess (sketch)
+  // Game actions from phones: /api/answer (trivia), /api/act/pick|draw|guess (sketch), /api/act/write|vote (repartee)
   const playAction = p === '/api/answer' ? 'answer' : p.startsWith('/api/act/') ? p.slice('/api/act/'.length) : null;
   if (req.method === 'POST' && playAction) {
     const body = await readJson(req);

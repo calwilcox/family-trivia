@@ -4,6 +4,7 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 
 - **Trivia:** questions on the TV, answers on your phone.
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
+- **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
 
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
@@ -98,9 +99,27 @@ Words never repeat. Like questions, every word drawn in a real game is saved to 
 
 **In test mode**, simulated players never draw: they skip their turns, and on your turns they make a few wrong guesses and usually the right one. So you draw every turn on the test page's phone and watch it appear on the TV beside it. Use **Add a second phone** to try guessing too.
 
+## Repartee: the funny-answers game
+
+Choose **Repartee** in the lobby. It needs at least 3 players. **Seconds to write** sets the writing time (45, 60 or 90; 60 by default). A game takes about 10 minutes for six people.
+
+1. **Round I:** everyone gets two fill-in-the-blank prompts on their phone, such as "A rejected title for a Jane Austen novel: ___". Each prompt goes to exactly two players, so everyone faces two different opponents. Writing ends when time is up or everyone has answered. To end it early, press **Everyone's done? Start the voting** on the TV.
+2. **Voting:** each prompt comes up on the TV with its two answers, unsigned. Everyone except the two authors votes on their phone. The authors' phones just say "This one's yours." Then the TV shows who wrote what and how the votes split, and moves to the next matchup after a few seconds. Press **Space** to skip ahead.
+3. **Round II** works the same way, with double points.
+4. **The Last Word:** everyone answers the same prompt, sees all the answers, and votes for any answer but their own.
+
+**Scoring:**
+
+- **A head-to-head matchup** is worth 1,000 points (2,000 in Round II), split by share of the vote. Winning every vote (with at least 2 voters) adds a **clean sweep** bonus of 250 (500 in Round II). If one player didn't answer, the other gets all the points.
+- **The Last Word:** 300 points for each vote you get, plus 500 for the most votes. A tie for most votes gives the 500 to each tied player.
+
+Prompts never repeat. Like questions and words, prompts used in a real game are saved to `played.json`. There are about 150, some of them bookish, in `prompts.js`. To add your own, write each as one line with `___` where the answer goes.
+
+**In test mode**, simulated players write stock answers ("A very confused goose") and vote at random.
+
 ## How the code is organized
 
-`server.js` holds what all games share: players, phone connections, the lobby, scores, and the played history. Each game is its own module in `games/` (`trivia.js`, `sketch.js`), with its own phases, scoring, and what the TV and phones see. The browser side of Sketchbook is in `public/sketch-*.js`. To add a game, write a module with the same shape as these two and register it in `MODES` in `server.js`.
+`server.js` holds what all games share: players, phone connections, the lobby, scores, and the played history. Each game is its own module in `games/` (`trivia.js`, `sketch.js`, `repartee.js`), with its own phases, scoring, and what the TV and phones see. The browser side of Sketchbook and Repartee is in `public/sketch-*.js` and `public/repartee-*.js`. To add a game, write a module with the same shape as these and register it in `MODES` in `server.js`.
 
 ## Adding questions
 

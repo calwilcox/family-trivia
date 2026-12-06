@@ -113,6 +113,17 @@
   .sk-mine li { text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25); }
   .sk-mine li.close { color: var(--tangerine); text-decoration: none; }
   .sk-mine li .sc { font-size: 14px; }
+  /* Repartee */
+  .rp-blank { display: inline-block; width: 2.6em; border-bottom: 2px solid var(--accent); transform: translateY(-.2em); }
+  .rp-prompt { font-size: 25px; }
+  .rp-form { max-width: none; margin: 0; gap: 10px; }
+  .rp-form textarea { font: inherit; font-family: var(--serif); font-size: 22px; font-weight: 600; width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-bottom: 2px solid var(--accent); border-radius: 3px; resize: none; color: var(--ink); background: #fff; outline: none; user-select: text; -webkit-user-select: text; }
+  .rp-form textarea::placeholder { color: var(--muted); font-style: italic; font-weight: 500; }
+  .rp-row { display: flex; justify-content: space-between; align-items: center; }
+  .rp-row .btn { padding: 12px 30px; }
+  .rp-answers { justify-content: flex-start; }
+  .rp-ans { align-items: flex-start; }
+  .rp-ans .sc { font-size: 14px; }
   .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--rule); box-shadow: 0 8px 20px -12px rgba(0,0,0,.4); padding: 6px 14px; font-style: italic; color: var(--muted); }
 </style>
 </head>
@@ -123,6 +134,7 @@
 <script src="/nosleep.js"></script>
 <script src="/sketch-canvas.js"></script>
 <script src="/sketch-play.js"></script>
+<script src="/repartee-play.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -193,6 +205,7 @@ async function post(path, body) {
 function onState(s) {
   if (s.phase === 'question' && s.question) deadlineLocal = performance.now() + s.question.remainingMs;
   if ((s.phase === 'pick' || s.phase === 'draw') && s.turn) deadlineLocal = performance.now() + s.turn.remainingMs;
+  if ((s.phase === 'write' || s.phase === 'vote') && s.rp) deadlineLocal = performance.now() + s.rp.remainingMs;
   if (s.phase !== 'question') pending = null;
   state = s;
   if (!s.joined && autoName && !autoJoinTried) {
@@ -220,14 +233,15 @@ function render() {
   if (!s.joined || editingName) return void (app.innerHTML = joinScreen(), wireJoin());
   const bar = `<div class="bar"><span class="who">${esc(s.me.name)}</span><span class="pts sc">${s.me.score.toLocaleString()} points</span></div>`;
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, bar);
-  skView = '';
+  if (s.mode === 'repartee' && s.rp) return renderRepartee(s, bar);
+  skView = ''; rpView = '';
 
   if (s.phase === 'lobby') {
     app.innerHTML = `${bar}
       <div class="center">
         <div class="ornament">❦</div>
         <h1>You have<br><em>a seat.</em></h1>
-        <p class="lede">Look up at the screen.<br>${s.mode === 'sketch' ? 'The first drawing is coming.' : 'The first question is coming.'}</p>
+        <p class="lede">Look up at the screen.<br>${{ sketch: 'The first drawing is coming.', repartee: 'Your first prompts are coming.' }[s.mode] || 'The first question is coming.'}</p>
         <p class="muted sc">${s.playerCount} ${s.playerCount === 1 ? 'player' : 'players'} at the table</p>
         <button class="textbtn" id="rename">Change my name</button>
       </div>`;
@@ -360,8 +374,8 @@ function joinScreen() {
   const current = s.joined ? s.me.name : (localStorage.getItem(NAME_KEY) || '');
   return `
     <div class="center">
-      <div class="sc muted">${s.mode === 'sketch' ? 'An evening of pictures' : 'An evening of questions'}</div>
-      <h1>Family<br><em>${s.mode === 'sketch' ? 'Sketchbook' : 'Trivia'}</em></h1>
+      <div class="sc muted">${{ sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
+      <h1>Family<br><em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
       <div class="ornament">❦</div>
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">
@@ -461,10 +475,11 @@ async function answer(value) {
 
 // ── Countdown hairline ──
 function frame() {
-  if (state && (state.phase === 'pick' || state.phase === 'draw') && state.turn) {
+  const clocked = state && ((state.phase === 'pick' || state.phase === 'draw') ? state.turn : (state.phase === 'write' || state.phase === 'vote') ? state.rp : null);
+  if (clocked) {
     const fill = $('#tfill');
     const left = Math.max(0, deadlineLocal - performance.now());
-    if (fill) { fill.style.transform = `scaleX(${left / (state.turn.seconds * 1000)})`; fill.classList.toggle('low', left < 5000); }
+    if (fill) { fill.style.transform = `scaleX(${left / (clocked.seconds * 1000)})`; fill.classList.toggle('low', left < 5000); }
   }
   if (state && state.phase === 'question' && state.question) {
     const fill = $('#tfill');
