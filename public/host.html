@@ -104,10 +104,11 @@
   .seq .detail { margin-left: auto; color: var(--ink-2); font-size: .85em; }
 
   /* Reveal */
-  .reveal { flex: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) 1px minmax(0, 1fr); gap: 2.6vw; min-height: 0; margin-top: 1.2vw; }
-  .reveal .left { display: flex; flex-direction: column; min-height: 0; }
-  .reveal .opts { grid-template-columns: 1fr; gap: .6vw; }
-  .reveal .opt { min-height: 0; padding: .75vw 1.3vw; font-size: clamp(20px, 2.1vw, 42px); }
+  .reveal { flex: 1; display: flex; flex-direction: column; min-height: 0; width: 100%; max-width: 1400px; margin: 1.2vw auto 0; }
+  .reveal .opts { gap: .9vw 1.4vw; }
+  .reveal .opt { min-height: 0; padding: .9vw 1.4vw; font-size: clamp(20px, 2.3vw, 46px); }
+  .reveal .guesses, .reveal .seq { width: 100%; max-width: 1000px; margin: 0 auto; }
+  .reveal .answered { justify-content: center; }
   .reveal .q-body h1 { font-size: clamp(28px, 3.1vw, 62px); }
   .board { display: flex; flex-direction: column; min-height: 0; }
   .board .toc { display: flex; flex-direction: column; gap: .35vw; overflow: hidden; font-size: clamp(18px, 1.8vw, 35px); }
@@ -191,8 +192,12 @@
   .sk-feed .close { color: var(--tangerine); font-style: italic; }
   .tick { color: var(--emerald); font-weight: 700; }
   .sk-word { font-family: var(--display); font-weight: 700; font-size: clamp(48px, 5.6vw, 116px); line-height: 1; color: var(--accent); margin-top: -.6vw; }
-  .sk-side .board { flex: 1; }
-  .sk-side .next-row { margin-top: 0; }
+  .sk-got { display: flex; flex-direction: column; gap: .35vw; font-size: clamp(18px, 1.75vw, 34px); overflow: hidden; }
+  .sk-got li { animation: fade-up .4s ease-out both; }
+  .sk-got .nm { font-family: var(--serif); font-weight: 700; }
+  .sk-got .gain { font-style: italic; color: var(--emerald); font-weight: 600; font-size: .85em; }
+  .sk-side .next-row { margin-top: auto; }
+
 
   /* Repartee */
   .rp-blank { display: inline-block; width: 3.2em; border-bottom: .09em solid var(--accent); transform: translateY(-.15em); }
@@ -222,11 +227,20 @@
     <div class="right">
       <span class="sc" id="joinHint"></span>
       <button class="textbtn" id="mute" title="Sound on/off">Sound on</button>
+      <button class="textbtn" id="pauseBtn" title="Pause or resume the game (P)" hidden>Pause</button>
       <button class="textbtn" id="endBtn" title="End the game now" hidden>End game</button>
     </div>
   </header>
   <div class="colorbar"></div>
   <main id="main"><div class="empty">Connecting…</div></main>
+</div>
+<div class="paused-veil" id="veil" hidden>
+  <div>
+    <div class="kicker sc">An intermission</div>
+    <h1>Paused</h1>
+    <p class="it">Everyone's clock has stopped. Press P or Resume to carry on.</p>
+    <button class="btn accent" id="resume">Resume</button>
+  </div>
 </div>
 
 <script src="/sketch-canvas.js"></script>
@@ -283,11 +297,16 @@ async function act(action, body = {}) {
   if (!res.ok) console.warn(action, await res.text());
 }
 $('#endBtn').onclick = () => { if (confirm('End the game and show final scores?')) act('end'); };
+$('#pauseBtn').onclick = () => act('pause', { paused: !state.paused });
+$('#resume').onclick = () => act('pause', { paused: false });
 
 document.addEventListener('keydown', e => {
   if (!state || e.target.tagName === 'SELECT') return;
+  const playing = !['lobby', 'final'].includes(state.phase);
+  if ((e.key === 'p' || e.key === 'P') && playing) return void act('pause', { paused: !state.paused });
   if (![' ', 'Enter', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault();
+  if (state.paused) return void act('pause', { paused: false }); // Space resumes first
   if (state.phase === 'lobby' && $('#start') && !$('#start').disabled) act('start');
   else if (state.phase === 'question' || state.phase === 'draw' || state.phase === 'vote') act('reveal');
   else if (['reveal', 'result', 'standings'].includes(state.phase)) act('next');
@@ -298,9 +317,11 @@ const es = new EventSource(`/events?role=host${key ? `&key=${encodeURIComponent(
 es.onmessage = e => onState(JSON.parse(e.data));
 es.addEventListener('draw', e => sketchOnDraw(JSON.parse(e.data)));
 
-// The question, drawing turn or standings that's on the clock, if any.
+// What's on the clock, if anything: a question, a drawing turn, writing or voting, or the
+// countdown to the next screen (an answer or drawing reveal, the standings).
 const timed = s => (s.phase === 'question' ? s.question : (s.phase === 'pick' || s.phase === 'draw') ? s.turn
-  : (s.phase === 'write' || s.phase === 'vote') ? s.rp : (s.phase === 'standings' && s.standings.seconds) ? s.standings : null);
+  : (s.phase === 'write' || s.phase === 'vote') ? s.rp : (s.phase === 'standings' && s.standings.seconds) ? s.standings
+  : s.phase === 'reveal' ? s.auto : null);
 
 // The General and Christmas editions' blurbs, laid over MODE_TEXT.
 const GENERAL_TEXT = {
@@ -340,6 +361,9 @@ function onState(s) {
 function render() {
   const s = state;
   $('#endBtn').hidden = ['lobby', 'final'].includes(s.phase);
+  $('#pauseBtn').hidden = ['lobby', 'final'].includes(s.phase);
+  $('#pauseBtn').textContent = s.paused ? 'Resume' : 'Pause';
+  $('#veil').hidden = !s.paused || ['lobby', 'final'].includes(s.phase);
   $('#joinHint').innerHTML = s.phase === 'lobby' ? '' : `Join at <strong>${esc(plain(s.joinUrl))}</strong>`;
   const xmas = s.theme === 'christmas';
   document.body.classList.toggle('xmas', xmas);
@@ -435,11 +459,13 @@ function optionCards(q, counts) {
   }).join('')}</div>`;
 }
 
+// withTimer: true for the answering clock (with seconds), 'auto' for a quiet line counting down to the next screen.
 function meta(q, withTimer) {
   return `<div class="q-meta">
     <span class="sc">Question</span><span class="num">${roman(q.index)}</span><span class="sc muted">of ${roman(q.total)}</span>
     <span class="tag-cat">${esc(q.category)}</span>
-    ${withTimer ? `<div class="timer-track"><div class="timer-fill" id="tfill"></div></div><span class="secs" id="secs"></span>` : ''}
+    ${withTimer === 'auto' ? '<div class="timer-track auto"><div class="timer-fill" id="tfill"></div></div>'
+      : withTimer ? `<div class="timer-track"><div class="timer-fill" id="tfill"></div></div><span class="secs" id="secs"></span>` : ''}
   </div>`;
 }
 
@@ -482,28 +508,13 @@ function reveal(s) {
   const q = s.question;
   const last = q.index === q.total;
   return `
-    ${meta(q, false)}
+    ${meta(q, 'auto')}
     <section class="reveal">
-      <div class="left">
-        ${questionBody(q, true)}
-        ${revealArea(s)}
-      </div>
-      <div class="vrule"></div>
-      <div class="board">
-        <h2 class="section-head sc">Standings</h2>
-        <ol class="toc">${s.players.map((p, i) => `
-          <li class="${p.rank === 1 ? 'first' : p.rank === 2 ? 'r2' : p.rank === 3 ? 'r3' : ''}" style="animation-delay:${i * 45}ms">
-            <span class="rk">${p.rank}</span>
-            <span class="nm">${esc(p.name)}${p.streak >= 3 ? ' <span class="ornament" title="' + p.streak + ' in a row">✦</span>' : ''}</span>
-            <span class="leader"></span>
-            <span class="gain ${p.gain ? '' : 'zero'}">${p.gain ? '+' + p.gain : '·'}</span>
-            <span class="sc">${p.score.toLocaleString()}</span>
-          </li>`).join('')}
-        </ol>
-        <div class="next-row">
-          <span class="hint">Space or → to continue</span>
-          <button class="btn accent" id="next">${last ? 'Final standings' : 'Next question'}</button>
-        </div>
+      ${questionBody(q, true)}
+      ${revealArea(s)}
+      <div class="next-row">
+        <span class="hint">${last ? 'The podium' : 'The standings'} in a moment. Space to skip ahead</span>
+        <button class="btn accent" id="next">${last ? 'Final standings' : 'Next question'}</button>
       </div>
     </section>`;
 }
@@ -588,14 +599,14 @@ function wire(s) {
 // ── Countdown ──
 let lastSec = null;
 function frame() {
-  if (state && timed(state)) {
+  if (state && timed(state) && !state.paused) {
     const total = timed(state).seconds * 1000;
     const left = Math.max(0, deadlineLocal - performance.now());
     const fill = $('#tfill'), secs = $('#secs');
     if (fill) { fill.style.transform = `scaleX(${left / total})`; fill.classList.toggle('low', left < 5000); }
     const sec = Math.ceil(left / 1000);
     if (secs) secs.textContent = sec;
-    if (sec !== lastSec && sec <= 5 && sec > 0 && state.phase !== 'standings') sfx.tick();
+    if (sec !== lastSec && sec <= 5 && sec > 0 && ['question', 'pick', 'draw', 'write', 'vote'].includes(state.phase)) sfx.tick();
     lastSec = sec;
   }
   requestAnimationFrame(frame);

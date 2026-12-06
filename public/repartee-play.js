@@ -88,9 +88,7 @@ function renderRepartee(s, bar) {
           <div class="label">${mine.sweep ? 'Clean sweep!' : mine.best ? 'Most votes!' : good ? 'The room agrees.' : 'Tough crowd.'}</div>
           <div class="big">+${(mine.gain || 0).toLocaleString()}</div>
           <div class="it">${mine.votes} ${mine.votes === 1 ? 'vote' : 'votes'}</div>
-        </div>
-        <div class="stat"><div><strong>${ordinal(s.me.rank)}</strong><span class="sc">place</span></div>
-          <div><strong>${s.me.score.toLocaleString()}</strong><span class="sc">points</span></div></div></div>`;
+        </div></div>`;
       if (navigator.vibrate) navigator.vibrate(good ? 40 : [30, 60, 30]);
     } else {
       app.innerHTML = `${bar}<div class="center"><div class="ornament">✒</div>

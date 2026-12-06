@@ -134,10 +134,6 @@ function renderSketch(s, bar) {
         ${gainLine ? `<div class="it">${gainLine}</div>` : ''}
       </div>
       <div class="correct-was">The word was <strong>${esc(r.word)}</strong></div>
-      <div class="stat">
-        <div><strong>${ordinal(s.me.rank)}</strong><span class="sc">place</span></div>
-        <div><strong>${s.me.score.toLocaleString()}</strong><span class="sc">points</span></div>
-      </div>
     </div>`;
   if (navigator.vibrate) navigator.vibrate(good ? 40 : [30, 60, 30]);
 }

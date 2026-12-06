@@ -72,7 +72,7 @@ function renderStandings(s, main) {
       <ol class="st-list" id="stList">${rows.map(r => `
         <li class="st-row" style="--at:${r.from};animation-delay:${r.from * 50}ms">
           <span class="st-rk">${r.prevRank ?? ''}</span>
-          <span class="st-nm">${esc(r.name)}</span>
+          <span class="st-nm">${esc(r.name)}${r.streak >= 3 ? ` <span class="ornament" title="${r.streak} in a row">✦</span>` : ''}</span>
           <span class="st-move sc"></span>
           <span class="leader"></span>
           <span class="st-gain ${r.gain ? '' : 'zero'}">${r.gain ? '+' + r.gain.toLocaleString() : '·'}</span>

@@ -63,6 +63,24 @@ function markUsed(key) {
 // theme: 'classic' (Family), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
 const game = { mode: 'trivia', phase: 'lobby', theme: 'classic' };
 
+// ── The game clock: every timer and countdown runs on it, so Pause can stop them all ──
+// clock.now() is game time: it stands still while paused. clock.later() is a pausable
+// setTimeout. On resume, every waiting timer picks up where it left off.
+const clock = (() => {
+  let pausedAt = 0, offset = 0;
+  const jobs = new Set();
+  const now = () => (pausedAt || Date.now()) - offset;
+  const arm = job => { job.h = setTimeout(() => { jobs.delete(job); job.fn(); }, Math.max(0, job.due - now())); };
+  return {
+    now,
+    later(fn, ms) { const job = { fn, due: now() + ms, h: null }; jobs.add(job); if (!pausedAt) arm(job); return job; },
+    cancel(job) { if (!job) return; clearTimeout(job.h); jobs.delete(job); },
+    pause() { if (pausedAt) return; pausedAt = Date.now(); for (const j of jobs) clearTimeout(j.h); },
+    resume() { if (!pausedAt) return; offset += Date.now() - pausedAt; pausedAt = 0; for (const j of jobs) arm(j); },
+    get paused() { return Boolean(pausedAt); },
+  };
+})();
+
 const shuffle = arr => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -105,26 +123,26 @@ function snapshotStandings() {
 }
 
 function resetStandings() {
-  clearTimeout(standings.timer);
+  clock.cancel(standings.timer);
   standings.then = null;
   standings.shown = 0;
   snapshotStandings();
 }
 
 function showStandings({ seconds = 0, then, ...info }) {
-  clearTimeout(standings.timer);
+  clock.cancel(standings.timer);
   standings.info = info;
   standings.seconds = seconds;
-  standings.until = Date.now() + seconds * 1000;
+  standings.until = clock.now() + seconds * 1000;
   standings.then = then;
   game.phase = 'standings';
-  if (seconds) standings.timer = setTimeout(leaveStandings, seconds * 1000);
+  if (seconds) standings.timer = clock.later(leaveStandings, seconds * 1000);
   broadcast();
 }
 
 function leaveStandings() {
   if (game.phase !== 'standings') return;
-  clearTimeout(standings.timer);
+  clock.cancel(standings.timer);
   standings.shown += 1;
   snapshotStandings();
   const then = standings.then;
@@ -151,7 +169,7 @@ function standingsRows() {
     const pv = before(p.id);
     const rank = rankOf(p.id);
     return {
-      id: p.id, name: p.name, score: p.score, rank,
+      id: p.id, name: p.name, score: p.score, rank, streak: p.streak || 0,
       prevScore: pv ? pv.score : 0,
       gain: p.score - (pv ? pv.score : 0),
       prevRank: pv && !first ? pv.rank : null,
@@ -166,7 +184,7 @@ function standingsView() {
     ...standings.info,
     first: noEarlierOrder(),
     seconds: standings.seconds,
-    remainingMs: Math.max(0, standings.until - Date.now()),
+    remainingMs: Math.max(0, standings.until - clock.now()),
     rows: standingsRows(),
   };
 }
@@ -191,20 +209,22 @@ function myStanding(id) {
 
 function finish() {
   mode().stop();
-  clearTimeout(standings.timer);
+  clock.cancel(standings.timer);
+  clock.resume();
   game.phase = 'final';
   broadcast();
 }
 
 function toLobby() {
   mode().stop();
-  clearTimeout(standings.timer);
+  clock.cancel(standings.timer);
+  clock.resume();
   game.phase = 'lobby';
   for (const p of players.values()) { p.score = 0; p.streak = 0; p.lastGain = 0; }
   broadcast();
 }
 
-const ctx = { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings };
+const ctx = { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings, clock };
 const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), repartee: createRepartee(ctx) };
 const mode = () => MODES[game.mode];
 
@@ -239,6 +259,7 @@ function hostView() {
     theme: game.theme,
     modes: Object.values(MODES).map(x => ({ id: x.id, title: x.title })),
     phase: game.phase,
+    paused: clock.paused,
     joinUrl: JOIN_URL,
     qr: JOIN_QR,
     ...m.hostView(),
@@ -252,7 +273,7 @@ function hostView() {
 
 function playerView(id) {
   const me = players.get(id);
-  const base = { role: 'player', mode: game.mode, theme: game.theme, phase: game.phase, playerCount: players.size };
+  const base = { role: 'player', mode: game.mode, theme: game.theme, phase: game.phase, paused: clock.paused, playerCount: players.size };
   if (!me) return { ...base, joined: false };
   const view = {
     ...base,
@@ -375,6 +396,7 @@ const server = http.createServer(async (req, res) => {
     const pl = players.get(body.id);
     if (!pl) return json(res, 404, { error: 'Not in the game' });
     if (game.phase === 'lobby' || game.phase === 'final') return json(res, 409, { error: 'Too late' });
+    if (clock.paused) return json(res, 409, { error: 'The game is paused' });
     const [status, out] = mode().act(playAction, pl, body);
     return json(res, status, out);
   }
@@ -403,10 +425,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (action === 'start' && game.phase === 'lobby') {
       for (const pl of players.values()) { pl.score = 0; pl.streak = 0; pl.lastGain = 0; }
+      clock.resume();
       resetStandings();
       mode().start();
       return ok();
     }
+    if (action === 'pause' && !['lobby', 'final'].includes(game.phase)) {
+      if (body.paused === false || (body.paused === undefined && clock.paused)) clock.resume(); else clock.pause();
+      broadcast();
+      return ok();
+    }
+    // Moving the game along also lifts a pause, so the next screen's clock isn't left frozen.
+    if (['reveal', 'next', 'skip'].includes(action)) clock.resume();
     if (action === 'reveal') { mode().advance(); return ok(); }
     if (action === 'next') { if (game.phase === 'standings') leaveStandings(); else mode().next(); return ok(); }
     if (action === 'skip' && mode().skip) { mode().skip(); return ok(); }

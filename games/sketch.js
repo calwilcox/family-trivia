@@ -8,6 +8,7 @@
 import { WORDS as CLASSIC_WORDS, CHRISTMAS_WORDS, LEVELS, MULTIPLIER } from '../words.js';
 
 const PICK_SECONDS = 15; // time to choose a word before one is chosen for you
+const REVEAL_SECONDS = 8; // how long the finished drawing stays up before the game moves on
 const wordKey = w => 'word:' + w;
 
 // ── Judging guesses ──────────────────────────────────────────
@@ -48,7 +49,7 @@ export function judge(guess, word) {
 const round10 = n => Math.round(n / 10) * 10;
 
 export function createSketch(ctx) {
-  const { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings } = ctx;
+  const { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings, clock } = ctx;
 
   const words = () => (game.theme === 'christmas' ? CHRISTMAS_WORDS : CLASSIC_WORDS); // this edition's word bank
   const s = {
@@ -71,8 +72,8 @@ export function createSketch(ctx) {
     result: null,
   };
 
-  const later = (fn, ms) => { s.timers.push(setTimeout(fn, ms)); };
-  const clearTimers = () => { s.timers.forEach(clearTimeout); s.timers = []; };
+  const later = (fn, ms) => { s.timers.push(clock.later(fn, ms)); };
+  const clearTimers = () => { s.timers.forEach(clock.cancel); s.timers = []; };
   const drawer = () => players.get(s.drawerId);
   const humans = () => [...players.values()].filter(p => !p.bot);
 
@@ -125,7 +126,7 @@ export function createSketch(ctx) {
     for (const pl of players.values()) { pl.got = null; pl.lastGain = 0; pl.guesses = []; pl.lastGuessAt = 0; }
     game.phase = 'pick';
     s.limit = PICK_SECONDS * 1000;
-    s.startedAt = Date.now();
+    s.startedAt = clock.now();
     s.deadline = s.startedAt + s.limit;
     later(() => choose(1), s.limit + 300); // nothing chosen: take the medium word
     broadcast();
@@ -141,7 +142,7 @@ export function createSketch(ctx) {
     s.hintSlots = shuffle(letters);
     game.phase = 'draw';
     s.limit = s.settings.seconds * 1000;
-    s.startedAt = Date.now();
+    s.startedAt = clock.now();
     s.deadline = s.startedAt + s.limit;
     later(endTurn, s.limit + 300);
     // Hints: a letter at the halfway mark, a second at three quarters for longer words.
@@ -152,7 +153,7 @@ export function createSketch(ctx) {
   }
 
   function hint() {
-    const elapsed = Date.now() - s.startedAt;
+    const elapsed = clock.now() - s.startedAt;
     const n = s.hintSlots.length;
     let shown = 0;
     if (elapsed >= s.limit * 0.5 - 50 && n >= 4) shown = 1;
@@ -188,7 +189,19 @@ export function createSketch(ctx) {
     if (d) { d.score += gain; d.lastGain = gain; }
     s.result = { word: s.word, level: s.level, drawerGain: gain, got, of: g.length, everyone };
     game.phase = 'reveal';
+    s.limit = REVEAL_SECONDS * 1000;
+    s.startedAt = clock.now();
+    s.deadline = s.startedAt + s.limit;
+    later(afterReveal, s.limit);
     broadcast();
+  }
+
+  // After each drawing, the standings; after the last, straight to the final page.
+  function afterReveal() {
+    if (game.phase !== 'reveal') return;
+    clearTimers();
+    if (!nextDrawer()) return finish();
+    showStandings({ after: 'turn', no: s.turnNo, total: totalTurns(), seconds: 9, then: startTurn });
   }
 
   // ── Guessing ──
@@ -198,7 +211,7 @@ export function createSketch(ctx) {
     if (pl.guesses.length > 30) pl.guesses.shift();
     let gain = 0;
     if (verdict === 'correct') {
-      const ms = Date.now() - s.startedAt;
+      const ms = clock.now() - s.startedAt;
       pl.got = ms;
       gain = round10((500 + 500 * Math.max(0, 1 - ms / s.limit)) * MULTIPLIER[s.level]);
       pl.lastGain = gain;
@@ -273,7 +286,7 @@ export function createSketch(ctx) {
       drawerId: s.drawerId,
       drawerName: d ? d.name : 'Someone',
       seconds: s.limit / 1000,
-      remainingMs: Math.max(0, s.deadline - Date.now()),
+      remainingMs: Math.max(0, s.deadline - clock.now()),
     };
   }
 
@@ -295,12 +308,7 @@ export function createSketch(ctx) {
     },
     advance() { endTurn(); }, // host ended the drawing early
     skip() { if (game.phase === 'pick') startTurn(); }, // drawer isn't there: move on
-    // After each drawing, the standings; after the last, straight to the final page.
-    next() {
-      if (game.phase !== 'reveal') return;
-      if (!nextDrawer()) return finish();
-      showStandings({ after: 'turn', no: s.turnNo, total: totalTurns(), seconds: 9, then: startTurn });
-    },
+    next() { afterReveal(); }, // host skipped ahead
     stop() { clearTimers(); s.turnNo = 0; s.drawerId = null; s.word = null; s.strokes = []; s.feed = []; },
     onPlayersChanged() { maybeEndEarly(); },
 
@@ -324,6 +332,7 @@ export function createSketch(ctx) {
           guesserCount: g.length,
           result: game.phase === 'reveal' ? s.result : null,
         };
+        if (game.phase === 'reveal') view.auto = { seconds: REVEAL_SECONDS, remainingMs: Math.max(0, s.deadline - clock.now()) };
       }
       return view;
     },

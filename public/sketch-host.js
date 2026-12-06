@@ -32,12 +32,14 @@ function wireSketchSettings(s) {
   if (secs) secs.onchange = () => act('settings', { ...s.settings, seconds: Number(secs.value) });
 }
 
+// withTimer: true for the drawing clock (with seconds), 'auto' for a quiet line counting down to the next screen.
 function sketchMeta(t, withTimer) {
   const lvl = t.level || (t.result && t.result.level);
   return `<div class="q-meta">
     <span class="sc">Turn</span><span class="num">${roman(t.no)}</span><span class="sc muted">of ${roman(t.total)}</span>
     ${lvl ? `<span class="tag-cat" style="--cat:${LEVEL_COLORS[lvl]}">${LEVEL_NAMES[lvl]} ${LEVEL_MULT[lvl]}</span>` : ''}
-    ${withTimer ? `<div class="timer-track"><div class="timer-fill" id="tfill"></div></div><span class="secs" id="secs"></span>` : ''}
+    ${withTimer === 'auto' ? '<div class="timer-track auto"><div class="timer-fill" id="tfill"></div></div>'
+      : withTimer ? `<div class="timer-track"><div class="timer-fill" id="tfill"></div></div><span class="secs" id="secs"></span>` : ''}
   </div>`;
 }
 
@@ -66,25 +68,17 @@ function drawSide(s) {
 function revealSide(s) {
   const t = s.turn, r = t.result;
   const last = t.no >= t.total;
+  const got = s.players.filter(p => p.got && !p.drawing).sort((a, b) => b.gain - a.gain); // who guessed it, fastest first
   return `
     <div class="sk-who sc muted">It was</div>
     <div class="sk-word">${esc(r.word)}</div>
     <div class="sk-count it">${r.got ? `${r.got} of ${r.of} got it${r.everyone ? ', everyone!' : '.'}` : 'Nobody got it.'}
       ${esc(t.drawerName)} earns <strong>+${r.drawerGain}</strong> for the drawing.</div>
-    <div class="board">
-      <h2 class="section-head sc">Standings</h2>
-      <ol class="toc">${s.players.map((p, i) => `
-        <li class="${p.rank === 1 ? 'first' : p.rank === 2 ? 'r2' : p.rank === 3 ? 'r3' : ''}" style="animation-delay:${i * 45}ms">
-          <span class="rk">${p.rank}</span>
-          <span class="nm">${esc(p.name)}${p.drawing ? ' <span class="ornament" title="Drew this one">✎</span>' : p.got ? ' <span class="tick">✓</span>' : ''}</span>
-          <span class="leader"></span>
-          <span class="gain ${p.gain ? '' : 'zero'}">${p.gain ? '+' + p.gain : '·'}</span>
-          <span class="sc">${p.score.toLocaleString()}</span>
-        </li>`).join('')}
-      </ol>
-    </div>
+    ${got.length ? `<ol class="toc sk-got">${got.map((p, i) => `
+      <li style="animation-delay:${i * 60}ms"><span class="tick">✓</span><span class="nm">${esc(p.name)}</span><span class="leader"></span><span class="gain">+${p.gain.toLocaleString()}</span></li>`).join('')}
+    </ol>` : ''}
     <div class="next-row">
-      <span class="hint">Space or → to continue</span>
+      <span class="hint">${last ? 'The podium' : 'The standings'} in a moment. Space to skip ahead</span>
       <button class="btn accent" id="next">${last ? 'Final standings' : 'Next drawer'}</button>
     </div>`;
 }
@@ -119,7 +113,7 @@ function renderSketch(s, main) {
   }
 
   main.innerHTML = `
-    ${sketchMeta(t, s.phase === 'draw')}
+    ${sketchMeta(t, s.phase === 'draw' ? true : 'auto')}
     <section class="sk-stage">
       <div class="sk-board card"><canvas id="skCanvas"></canvas></div>
       <div class="sk-side" id="skSide">${s.phase === 'draw' ? drawSide(s) : revealSide(s)}</div>

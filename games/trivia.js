@@ -9,7 +9,11 @@ const qKey = x => [x.q, x.quote || '', x.items ? x.items.map(i => i[0]).join('/'
 const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order, and quote questions
 
 export function createTrivia(ctx) {
-  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish, showStandings } = ctx;
+  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish, showStandings, clock } = ctx;
+
+  // How long the answer stays up before the game moves on by itself. Number and order
+  // questions have more to read (everyone's guesses, the right order with its details).
+  const REVEAL_SECONDS = { choice: 6, number: 8, order: 8 };
 
   // The question bank for the current edition (classic or Christmas).
   const BANKS = { classic: CLASSIC, general: GENERAL, christmas: CHRISTMAS };
@@ -29,6 +33,7 @@ export function createTrivia(ctx) {
     deadline: 0,
     timer: null,
     qSeconds: 20, // this question's time limit
+    revealUntil: 0, // when the answer screen moves on
     counts: [0, 0, 0, 0],
   };
 
@@ -74,7 +79,7 @@ export function createTrivia(ctx) {
   }
 
   function startQuestion() {
-    clearTimeout(t.timer);
+    clock.cancel(t.timer);
     t.index += 1;
     if (t.index >= t.deck.length) return finish();
     const src = t.deck[t.index];
@@ -99,9 +104,9 @@ export function createTrivia(ctx) {
     for (const p of players.values()) { p.answer = null; p.lastGain = 0; p.lastCorrect = false; p.result = null; }
     game.phase = 'question';
     t.qSeconds = t.settings.seconds + (cur.type === 'choice' ? 0 : 10); // typing and ordering take longer
-    t.startedAt = Date.now();
+    t.startedAt = clock.now();
     t.deadline = t.startedAt + t.qSeconds * 1000;
-    t.timer = setTimeout(reveal, t.qSeconds * 1000 + 300);
+    t.timer = clock.later(reveal, t.qSeconds * 1000 + 300);
     broadcast();
     scheduleBots();
   }
@@ -114,7 +119,7 @@ export function createTrivia(ctx) {
       if (!p.bot) continue;
       const cur = t.current;
       const delay = (cur.type === 'choice' ? 1200 : 3000) + Math.random() * limit * 0.6;
-      setTimeout(() => {
+      clock.later(() => {
         if (game.phase !== 'question' || t.index !== index || !players.has(p.id) || p.answer) return;
         let value;
         if (cur.type === 'choice') {
@@ -148,7 +153,7 @@ export function createTrivia(ctx) {
   }
 
   function recordAnswer(pl, value) {
-    pl.answer = { value, ms: Date.now() - t.startedAt };
+    pl.answer = { value, ms: clock.now() - t.startedAt };
     if (t.current.type === 'choice') t.counts[value] += 1;
     broadcast();
     maybeRevealEarly();
@@ -176,7 +181,7 @@ export function createTrivia(ctx) {
 
   function reveal() {
     if (game.phase !== 'question') return;
-    clearTimeout(t.timer);
+    clock.cancel(t.timer);
     const limit = t.qSeconds * 1000;
     const results = new Map([...players.values()].map(p => [p.id, scoreFor(p, limit)]));
     if (t.current.type === 'number') {
@@ -194,7 +199,18 @@ export function createTrivia(ctx) {
       p.score += r.gain;
     }
     game.phase = 'reveal';
+    const secs = REVEAL_SECONDS[t.current.type] || 6;
+    t.revealUntil = clock.now() + secs * 1000;
+    t.timer = clock.later(afterReveal, secs * 1000);
     broadcast();
+  }
+
+  // After each answer, a quick look at the standings; after the last, straight to the final page.
+  function afterReveal() {
+    if (game.phase !== 'reveal') return;
+    clock.cancel(t.timer);
+    if (t.index + 1 >= t.deck.length) return finish();
+    showStandings({ after: 'question', no: t.index + 1, total: t.deck.length, seconds: 6, then: startQuestion });
   }
 
   function maybeRevealEarly() {
@@ -202,8 +218,8 @@ export function createTrivia(ctx) {
     const online = connectedPlayerIds();
     const everyone = [...players.values()].filter(p => online.has(p.id));
     if (everyone.length && everyone.every(p => p.answer)) {
-      clearTimeout(t.timer);
-      t.timer = setTimeout(reveal, 700); // short beat so the last tap registers on screen
+      clock.cancel(t.timer);
+      t.timer = clock.later(reveal, 700); // short beat so the last tap registers on screen
     }
   }
 
@@ -221,7 +237,7 @@ export function createTrivia(ctx) {
       dir: cur.dir,
       unit: cur.unit,
       seconds: t.qSeconds,
-      remainingMs: Math.max(0, t.deadline - Date.now()),
+      remainingMs: Math.max(0, t.deadline - clock.now()),
     };
     if (includeAnswer) {
       if (cur.type === 'choice') v.correct = cur.correct;
@@ -232,13 +248,14 @@ export function createTrivia(ctx) {
   }
 
   // Size and rough length of the next round, for the lobby.
-  // Per question: answering time plus ~25s at the reveal (~30s for number/order, which also get +10s).
+  // Per question: answering time, the reveal (6s; 8s for number/order, which also get +10s to
+  // answer), and 6s of standings, plus a beat.
   function roundPlan() {
     const { categories, seconds } = t.settings;
     const sizes = categories.map(c => countFor(c));
     const total = sizes.reduce((a, b) => a + b, 0);
     const special = sizes.reduce((a, n) => a + Math.ceil(n / 3), 0);
-    const secs = (total - special) * (seconds + 25) + special * (seconds + 10 + 30);
+    const secs = (total - special) * (seconds + 13) + special * (seconds + 10 + 15);
     return { total, counts: Object.fromEntries(categories.map((c, i) => [c, sizes[i]])), minutes: Math.round(secs / 60) + 3 };
   }
 
@@ -262,13 +279,8 @@ export function createTrivia(ctx) {
       startQuestion();
     },
     advance() { reveal(); }, // host pressed Space while a question is open
-    // After each answer, a quick look at the standings; after the last, straight to the final page.
-    next() {
-      if (game.phase !== 'reveal') return;
-      if (t.index + 1 >= t.deck.length) return finish();
-      showStandings({ after: 'question', no: t.index + 1, total: t.deck.length, seconds: 6, then: startQuestion });
-    },
-    stop() { clearTimeout(t.timer); t.deck = []; t.index = -1; t.current = null; },
+    next() { afterReveal(); }, // host skipped ahead
+    stop() { clock.cancel(t.timer); t.deck = []; t.index = -1; t.current = null; },
     onPlayersChanged() { maybeRevealEarly(); },
 
     hostView() {
@@ -281,6 +293,7 @@ export function createTrivia(ctx) {
         question: game.phase === 'question' || showAnswer ? questionView(showAnswer) : null,
         counts: showAnswer ? t.counts : undefined,
         answeredCount: [...players.values()].filter(p => p.answer).length,
+        auto: showAnswer ? { seconds: REVEAL_SECONDS[t.current.type] || 6, remainingMs: Math.max(0, t.revealUntil - clock.now()) } : undefined,
       };
     },
     playerExtras(p) {
@@ -305,7 +318,7 @@ export function createTrivia(ctx) {
       if (pl.answer) return [409, { error: 'Already answered' }];
       const value = parseAnswer(body.answer ?? body.choice);
       if (value === undefined) return [400, { error: t.current.type === 'number' ? 'Please enter a number' : 'Bad answer' }];
-      if (Date.now() - t.startedAt > t.qSeconds * 1000 + 250) return [409, { error: 'Too late' }];
+      if (clock.now() - t.startedAt > t.qSeconds * 1000 + 250) return [409, { error: 'Too late' }];
       recordAnswer(pl, value);
       return [200, { ok: true }];
     },

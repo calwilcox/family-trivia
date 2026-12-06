@@ -10,12 +10,13 @@
 import { PROMPTS as CLASSIC_PROMPTS, CHRISTMAS_PROMPTS, BOT_ANSWERS } from '../prompts.js';
 
 const VOTE_SECONDS = 20;
-const RESULT_SECONDS = 7; // how long each result stays up before the next matchup
+const RESULT_SECONDS = 7; // how long each result stays up before the next matchup (8 for The Last Word)
+const BREAK_SECONDS = 15; // standings between rounds
 const MAX_LEN = 80;
 const promptKey = p => 'prompt:' + p;
 
 export function createRepartee(ctx) {
-  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish, showStandings } = ctx;
+  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish, showStandings, clock } = ctx;
 
   // The General edition uses the classic prompts, less the ones about family.
   const GENERAL_PROMPTS = CLASSIC_PROMPTS.filter(p => !/family|grandpa|grandma|\bdad\b|dad's|\bmom\b|mom's|\bkids\b/i.test(p));
@@ -32,9 +33,9 @@ export function createRepartee(ctx) {
     timers: [],
   };
 
-  const later = (fn, ms) => { r.timers.push(setTimeout(fn, ms)); };
-  const clearTimers = () => { r.timers.forEach(clearTimeout); r.timers = []; };
-  const clock = seconds => { r.limit = seconds * 1000; r.startedAt = Date.now(); r.deadline = r.startedAt + r.limit; };
+  const later = (fn, ms) => { r.timers.push(clock.later(fn, ms)); };
+  const clearTimers = () => { r.timers.forEach(clock.cancel); r.timers = []; };
+  const startClock = seconds => { r.limit = seconds * 1000; r.startedAt = clock.now(); r.deadline = r.startedAt + r.limit; };
   const present = () => { const on = connectedPlayerIds(); return [...players.values()].filter(p => on.has(p.id)); };
   const nameOf = id => (players.get(id) ? players.get(id).name : 'Someone');
   const isFinal = () => r.round === 3;
@@ -65,7 +66,7 @@ export function createRepartee(ctx) {
     }
     for (const p of players.values()) p.lastGain = 0;
     game.phase = 'write';
-    clock(r.settings.writeSeconds);
+    startClock(r.settings.writeSeconds);
     later(endWrite, r.limit + 400);
     broadcast();
     scheduleBotWriting();
@@ -118,7 +119,7 @@ export function createRepartee(ctx) {
   function startVote() {
     clearTimers();
     game.phase = 'vote';
-    clock(isFinal() ? VOTE_SECONDS + 10 : VOTE_SECONDS);
+    startClock(isFinal() ? VOTE_SECONDS + 10 : VOTE_SECONDS);
     later(showResult, r.limit + 300);
     broadcast();
     scheduleBotVoting();
@@ -183,7 +184,7 @@ export function createRepartee(ctx) {
     }
     game.phase = 'result';
     broadcast();
-    later(afterResult, (isFinal() ? RESULT_SECONDS + 5 : RESULT_SECONDS) * 1000);
+    later(afterResult, (isFinal() ? RESULT_SECONDS + 1 : RESULT_SECONDS) * 1000);
   }
 
   function afterResult() {
@@ -198,8 +199,8 @@ export function createRepartee(ctx) {
   function roundOver() {
     clearTimers();
     for (const p of players.values()) p.lastGain = 0;
-    // Standings between rounds; the host continues when the room is ready.
-    showStandings({ after: 'round', no: r.round, total: 3, then: nextRound });
+    // Standings between rounds, then the next round starts by itself (Space starts it sooner).
+    showStandings({ after: 'round', no: r.round, total: 3, seconds: BREAK_SECONDS, then: nextRound });
   }
 
   // ── Test-mode bots ──
@@ -233,7 +234,7 @@ export function createRepartee(ctx) {
 
   // ── Views ──
   function stage(forId) {
-    const base = { round: r.round, final: isFinal(), seconds: r.limit / 1000, remainingMs: Math.max(0, r.deadline - Date.now()) };
+    const base = { round: r.round, final: isFinal(), seconds: r.limit / 1000, remainingMs: Math.max(0, r.deadline - clock.now()) };
     if (game.phase === 'write') return base;
     const reveal = game.phase === 'result';
     const v = voters();

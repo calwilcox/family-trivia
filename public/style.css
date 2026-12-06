@@ -177,3 +177,17 @@ body.xmas .colorbar { background: linear-gradient(90deg, var(--crimson) 0 25%, v
 .st-near .rk { font-family: var(--display); font-weight: 700; width: 1.5em; color: var(--muted); }
 .st-near .nm { font-family: var(--serif); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .st-row { transition: none; animation: none; } }
+
+/* Pause: a veil over the TV and every phone while the clock is stopped */
+.paused-veil { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; padding: 24px;
+  background: rgba(255, 255, 255, .88); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: ink-in .25s ease-out both; }
+.paused-veil[hidden] { display: none; }
+.paused-veil > div { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.paused-veil .kicker { color: var(--accent); font-size: clamp(15px, 1.4vw, 26px); }
+.paused-veil h1 { font-family: var(--display); font-weight: 700; font-size: clamp(56px, 8vw, 160px); line-height: .9; margin: 0; }
+.paused-veil p { color: var(--ink-2); font-size: clamp(18px, 1.8vw, 32px); margin: 0; max-width: 30ch; }
+.paused-veil .btn { font-size: clamp(18px, 1.7vw, 32px); margin-top: 8px; }
+
+/* The quiet line counting down to the next screen */
+.timer-track.auto { height: 2px; flex: 1; opacity: .7; }
+.timer-track.auto .timer-fill { background: var(--ink-2); }

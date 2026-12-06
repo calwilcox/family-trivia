@@ -10,7 +10,7 @@ Next to the game picker, choose an **edition**: **Family**, **General** or **❄
 
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
-**A round** has 25 questions by default: 6 literature, 5 film, 5 pop culture, and 3 each of history, geography and sports. They're spread so no category comes up twice in a row, and a round takes about 25 minutes. Turn off **Weighted mix** in the lobby for an even 4 per category.
+**A round** has 25 questions by default: 6 literature, 5 film, 5 pop culture, and 3 each of history, geography and sports. They're spread so no category comes up twice in a row, and a round takes about 19 minutes. Turn off **Weighted mix** in the lobby for an even 4 per category.
 
 **Questions never repeat.** Every question shown in a real game is saved to `played.json`, so it won't come back in later rounds, even after you restart the server. The lobby shows how many unplayed questions are left in each category. The bank holds about 5 rounds. Delete `played.json` to start fresh. Games with simulated players (test mode) aren't recorded. The first bank, played on Thanksgiving 2026, is retired in `archive/`; no question here reuses a fact from it.
 
@@ -60,7 +60,7 @@ Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quic
 
 1. Everyone scans the QR code and enters a name.
 2. On the host screen, pick the categories, the number of questions per category, the seconds to answer, and whether to use the weighted mix. Then press **Begin**.
-3. Each question reveals once everyone has answered or time runs out. Press **Space** (or →, or **Next question**) to continue. Number and order questions get 10 extra seconds. If time runs out after you've typed a number or rearranged the list but before you lock it in, your phone submits it for you.
+3. Each question reveals once everyone has answered or time runs out. The answer stays up for 6 seconds (8 for number and order questions, which have more to read), then the standings, then the next question, all without a click. Press **Space** (or →, or **Next question**) to skip ahead. Number and order questions get 10 extra seconds to answer. If time runs out after you've typed a number or rearranged the list but before you lock it in, your phone submits it for you.
 4. Scoring:
    - **Multiple choice and quotes:** 500 for a right answer, plus up to 500 more for answering fast.
    - **Closest number:** up to 1,000 points, more the closer you are. An exact answer earns 1,250, and the closest guess in the room gets +200.
@@ -68,13 +68,14 @@ Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quic
    - Three right in a row earns a ✦ by your name.
 5. At the end, **Another round** keeps the same players and uses questions nobody has played yet.
 
-**Standings between turns.** After each trivia question, each Sketchbook drawing, and each of the first two Repartee rounds, the TV shows the standings. The board starts in the old order, shows each player's points, then re-sorts while the scores count up, with ▲/▼ for anyone who moved. Each phone shows that player's place, how far they moved, and who is just ahead or behind. Trivia standings move on after 6 seconds and Sketchbook after 9; Repartee waits for the host. Space skips ahead. After the last question, drawing or round, the game goes straight to the podium.
+**Standings between turns.** After each trivia question, each Sketchbook drawing, and each of the first two Repartee rounds, the TV shows the standings. The board starts in the old order, shows each player's points, then re-sorts while the scores count up, with ▲/▼ for anyone who moved. Each phone shows that player's place, how far they moved, and who is just ahead or behind. Trivia standings move on after 6 seconds, Sketchbook after 9, and Repartee after 15. Space skips ahead. After the last question, drawing or round, the game goes straight to the podium.
 
 Other details:
 
 - People can join partway through.
 - If a phone sleeps, it reconnects without losing its score.
 - Click a name in the lobby to remove that player.
+- **Pause** (top right of the TV, or the **P** key) stops every clock: the question timer, the countdown to the next screen, and the simulated players. The TV and every phone say *Paused* until you press **Resume**, **P** or **Space**, and the game picks up exactly where it stopped. Answers can't be sent while paused.
 - **End game** jumps straight to the podium.
 
 ## Sketchbook: the drawing game
@@ -89,7 +90,7 @@ Choose **Sketchbook** in the lobby, then pick **Turns each** (1, 2 or 3) and **S
    - a feed of wrong guesses.
    - "✓ *name* got it!" for right guesses, never the word itself.
    - "*name* is close…" when someone is a letter or two off. Only that person sees "So close!" and their guess.
-5. The turn ends when time runs out or everyone has guessed it. Press **Space** (or →) to end it early. The TV then shows the word and the standings. Press **Space** again for the next drawer.
+5. The turn ends when time runs out or everyone has guessed it. Press **Space** (or →) to end it early. The TV then shows the word and who got it for 8 seconds, then the standings, then the next drawer starts on their own. Press **Space** to skip ahead.
 
 Guesses ignore capitals, punctuation, spaces, a leading "a" or "the", and plurals, so "Penguins" counts for *penguin*.
 
@@ -109,8 +110,9 @@ Choose **Repartee** in the lobby. It needs at least 3 players. **Seconds to writ
 
 1. **Round I:** everyone gets two fill-in-the-blank prompts on their phone, such as "A rejected title for a Jane Austen novel: ___". Each prompt goes to exactly two players, so everyone faces two different opponents. Writing ends when time is up or everyone has answered. To end it early, press **Everyone's done? Start the voting** on the TV.
 2. **Voting:** each prompt comes up on the TV with its two answers, unsigned. Everyone except the two authors votes on their phone. The authors' phones just say "This one's yours." Then the TV shows who wrote what and how the votes split, and moves to the next matchup after a few seconds. Press **Space** to skip ahead.
-3. **Round II** works the same way, with double points.
-4. **The Last Word:** everyone answers the same prompt, sees all the answers, and votes for any answer but their own.
+3. Between rounds the TV shows the standings for 15 seconds, then the next round starts (Space starts it sooner).
+4. **Round II** works the same way, with double points.
+5. **The Last Word:** everyone answers the same prompt, sees all the answers, and votes for any answer but their own.
 
 **Scoring:**
 

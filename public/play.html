@@ -132,6 +132,13 @@
 <body>
 <div id="app"><div class="center muted it">Connecting…</div></div>
 <div class="offline" id="offline" hidden>Reconnecting…</div>
+<div class="paused-veil" id="veil" hidden>
+  <div>
+    <div class="kicker sc">An intermission</div>
+    <h1>Paused</h1>
+    <p class="it">The clock has stopped. Hang on a moment.</p>
+  </div>
+</div>
 
 <script src="/nosleep.js"></script>
 <script src="/sketch-canvas.js"></script>
@@ -216,6 +223,7 @@ function onState(s) {
   if (s.phase !== 'question') pending = null;
   state = s;
   document.body.classList.toggle('xmas', s.theme === 'christmas');
+  $('#veil').hidden = !s.paused || !s.joined;
   if (!s.joined && autoName && !autoJoinTried) {
     autoJoinTried = true;
     post('/api/join', { id, name: autoName });
@@ -356,10 +364,6 @@ function render() {
           ${s.me.streak >= 2 ? `<div class="it"><span class="ornament">✦</span> ${s.me.streak} in a row</div>` : ''}
         </div>
         ${extra}
-        <div class="stat">
-          <div><strong>${ordinal(s.me.rank)}</strong><span class="sc">place</span></div>
-          <div><strong>${s.me.score.toLocaleString()}</strong><span class="sc">points</span></div>
-        </div>
       </div>`;
     if (navigator.vibrate) navigator.vibrate(good ? 40 : [30, 60, 30]);
   }
@@ -485,6 +489,7 @@ async function answer(value) {
 
 // ── Countdown hairline ──
 function frame() {
+  if (state && state.paused) return void requestAnimationFrame(frame); // the clock has stopped: so does the line
   const clocked = state && ((state.phase === 'pick' || state.phase === 'draw') ? state.turn : (state.phase === 'write' || state.phase === 'vote') ? state.rp : null);
   if (clocked) {
     const fill = $('#tfill');
