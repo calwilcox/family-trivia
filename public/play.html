@@ -142,6 +142,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LETTERS = ['A', 'B', 'C', 'D'];
 const CAT_COLORS = { 'Literature': '#b3263a', 'Film': '#9c6b00', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a',
+  // General edition
+  'Music': '#8e2f73', 'Movies & TV': '#9c6b00', 'Games & Tech': '#5b3fa8', 'Science': '#127a8a',
   // Christmas edition
   'Stories': '#b3263a', 'Films': '#9c6b00', 'Songs': '#8e2f73', 'Traditions': '#1b5e3f', 'Around the World': '#234f9e' };
 const roman = n => { let r = ''; for (const [v, s] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v) { r += s; n -= v; } return r; };
@@ -379,8 +381,8 @@ function joinScreen() {
   const current = s.joined ? s.me.name : (localStorage.getItem(NAME_KEY) || '');
   return `
     <div class="center">
-      <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : { sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
-      <h1>Family<br><em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
+      <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : s.theme === 'general' && s.mode === 'trivia' ? 'A general edition' : { sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
+      <h1>${s.theme === 'general' ? 'Game Night' : 'Family'}<br><em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
       <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">

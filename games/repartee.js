@@ -17,7 +17,9 @@ const promptKey = p => 'prompt:' + p;
 export function createRepartee(ctx) {
   const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish } = ctx;
 
-  const prompts = () => (game.theme === 'christmas' ? CHRISTMAS_PROMPTS : CLASSIC_PROMPTS); // this edition's prompts
+  // The General edition uses the classic prompts, less the ones about family.
+  const GENERAL_PROMPTS = CLASSIC_PROMPTS.filter(p => !/family|grandpa|grandma|\bdad\b|dad's|\bmom\b|mom's|\bkids\b/i.test(p));
+  const prompts = () => (game.theme === 'christmas' ? CHRISTMAS_PROMPTS : game.theme === 'general' ? GENERAL_PROMPTS : CLASSIC_PROMPTS); // this edition's prompts
   const r = {
     settings: { writeSeconds: 60 },
     round: 0, // 1, 2, or 3 (The Last Word)

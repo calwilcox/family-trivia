@@ -3,6 +3,7 @@
 
 import * as CLASSIC from '../questions.js';
 import * as CHRISTMAS from '../questions-christmas.js';
+import * as GENERAL from '../questions-general.js';
 
 const qKey = x => [x.q, x.quote || '', x.items ? x.items.map(i => i[0]).join('/') : ''].join('|');
 const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order, and quote questions
@@ -11,12 +12,13 @@ export function createTrivia(ctx) {
   const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish } = ctx;
 
   // The question bank for the current edition (classic or Christmas).
-  const B = () => (game.theme === 'christmas' ? CHRISTMAS : CLASSIC);
+  const BANKS = { classic: CLASSIC, general: GENERAL, christmas: CHRISTMAS };
+  const B = () => BANKS[ed()];
   // Settings are kept per edition, since each has its own categories. With weighted on,
   // each category gets its weight × perCategory questions (more of the bigger categories).
   const fresh = bank => ({ categories: [...bank.CATEGORIES], perCategory: 4, seconds: 20, weighted: true });
-  const settingsBy = { classic: fresh(CLASSIC), christmas: fresh(CHRISTMAS) };
-  const ed = () => (game.theme === 'christmas' ? 'christmas' : 'classic');
+  const settingsBy = { classic: fresh(CLASSIC), general: fresh(GENERAL), christmas: fresh(CHRISTMAS) };
+  function ed() { return BANKS[game.theme] ? game.theme : 'classic'; }
   const t = {
     get settings() { return settingsBy[ed()]; },
     set settings(v) { settingsBy[ed()] = v; },

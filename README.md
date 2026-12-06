@@ -6,7 +6,7 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
 - **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
 
-Next to the game picker, choose an **edition**: **Classic** or **❄ Christmas**. [More below.](#christmas-edition)
+Next to the game picker, choose an **edition**: **Family**, **General** or **❄ Christmas**. [More below.](#general-edition)
 
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
@@ -118,6 +118,14 @@ Choose **Repartee** in the lobby. It needs at least 3 players. **Seconds to writ
 Prompts never repeat. Like questions and words, prompts used in a real game are saved to `played.json`. There are about 150, some of them bookish, in `prompts.js`. To add your own, write each as one line with `___` where the answer goes.
 
 **In test mode**, simulated players write stock answers ("A very confused goose") and vote at random.
+
+## General edition
+
+Switch the lobby's edition to **General** for a crowd that isn't your family, such as high school or college friends. The title reads *Game Night* rather than *Family*.
+
+- **Trivia:** 119 questions in seven categories: Music, Movies & TV, Games & Tech, Science, Sports, Geography, and History. They're pitched at high school and college-age players and use the same four kinds of question as the other banks. A weighted round has 5 each of music and movies & TV, 4 each of games & tech and science, and 3 each of the rest. The bank is in `questions-general.js`.
+- **Sketchbook:** uses the Family words, which were already general.
+- **Repartee:** uses the Family prompts, less the ones about family (parents, grandparents, kids).
 
 ## Christmas edition
 

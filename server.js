@@ -60,7 +60,7 @@ function markUsed(key) {
 
 // phase: lobby | final, or the current game's own phases
 // (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result | scores)
-// theme: 'classic' or 'christmas'; every game draws its questions, words or prompts from it.
+// theme: 'classic' (Family), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
 const game = { mode: 'trivia', phase: 'lobby', theme: 'classic' };
 
 const shuffle = arr => {
@@ -285,7 +285,7 @@ const server = http.createServer(async (req, res) => {
       broadcast();
       return ok();
     }
-    if (action === 'theme' && game.phase === 'lobby' && ['classic', 'christmas'].includes(body.theme)) {
+    if (action === 'theme' && game.phase === 'lobby' && ['classic', 'general', 'christmas'].includes(body.theme)) {
       game.theme = body.theme;
       broadcast();
       return ok();
