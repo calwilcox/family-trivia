@@ -1,0 +1,147 @@
+// Sketchbook on the TV: lobby settings, the drawing as it happens, the guess feed, and the reveal.
+// Loaded by host.html, and uses its helpers (esc, roman, act, sfx, $).
+
+const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const LEVEL_MULT = { easy: '', medium: '×1.25', hard: '×1.5' };
+const LEVEL_COLORS = { easy: '#1a7a5a', medium: '#234f9e', hard: '#b3263a' };
+let sk = { painter: null, turn: 0, seq: 0, gotCount: 0 };
+
+function sketchSettings(s) {
+  const st = s.settings, left = s.wordsLeft;
+  const humans = s.players.filter(p => !p.bot).length;
+  return `
+    <div class="row">
+      <label>Turns each
+        <select id="skTurns">${[1, 2, 3].map(v => `<option ${v === st.turns ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      </label>
+      <label>Seconds to draw
+        <select id="skSecs">${[20, 30, 45, 60].map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      </label>
+    </div>
+    <div class="it muted">Words left: ${left.easy} easy, ${left.medium} medium, ${left.hard} hard.
+      The drawer picks one of three: harder words score more.</div>
+    <div class="start-row">
+      <span class="it muted">${humans ? `${s.plan.turns} ${s.plan.turns === 1 ? 'turn' : 'turns'}; about ${s.plan.minutes} minutes` : 'Simulated players guess but never draw. Someone needs to join on a phone.'}</span>
+      <button class="btn accent" id="start" ${humans ? '' : 'disabled'}>Begin</button>
+    </div>`;
+}
+
+function wireSketchSettings(s) {
+  const turns = $('#skTurns'), secs = $('#skSecs');
+  if (turns) turns.onchange = () => act('settings', { ...s.settings, turns: Number(turns.value) });
+  if (secs) secs.onchange = () => act('settings', { ...s.settings, seconds: Number(secs.value) });
+}
+
+function sketchMeta(t, withTimer) {
+  const lvl = t.level || (t.result && t.result.level);
+  return `<div class="q-meta">
+    <span class="sc">Turn</span><span class="num">${roman(t.no)}</span><span class="sc muted">of ${roman(t.total)}</span>
+    ${lvl ? `<span class="tag-cat" style="--cat:${LEVEL_COLORS[lvl]}">${LEVEL_NAMES[lvl]} ${LEVEL_MULT[lvl]}</span>` : ''}
+    ${withTimer ? `<div class="timer-track"><div class="timer-fill" id="tfill"></div></div><span class="secs" id="secs"></span>` : ''}
+  </div>`;
+}
+
+function hintHtml(hint) {
+  return `<div class="sk-hint">${hint.map(ch => ch === ' ' ? '<span class="gap"></span>'
+    : /[a-z0-9]/i.test(ch) || ch === '' ? `<span class="slot">${esc(ch)}</span>` : `<span class="punct">${esc(ch)}</span>`).join('')}</div>`;
+}
+
+function feedHtml(t) {
+  if (!t.feed.length) return '<li class="it muted">Guesses will appear here.</li>';
+  return [...t.feed].reverse().map(f =>
+    f.kind === 'got' ? `<li class="got"><span class="nm">${esc(f.name)}</span> got it! <span class="tick">✓</span></li>`
+    : f.kind === 'close' ? `<li class="close"><span class="nm">${esc(f.name)}</span> is close…</li>`
+    : `<li><span class="nm">${esc(f.name)}</span> <span class="said">${esc(f.text)}</span></li>`).join('');
+}
+
+function drawSide(s) {
+  const t = s.turn;
+  return `
+    <div class="sk-who"><span class="pen">✎</span> <strong>${esc(t.drawerName)}</strong> is drawing</div>
+    ${hintHtml(t.hint)}
+    <div class="sk-count it">${t.gotCount} of ${t.guesserCount} ${t.gotCount === 1 ? 'has' : 'have'} it</div>
+    <ol class="sk-feed">${feedHtml(t)}</ol>`;
+}
+
+function revealSide(s) {
+  const t = s.turn, r = t.result;
+  const last = t.no >= t.total;
+  return `
+    <div class="sk-who sc muted">It was</div>
+    <div class="sk-word">${esc(r.word)}</div>
+    <div class="sk-count it">${r.got ? `${r.got} of ${r.of} got it${r.everyone ? ', everyone!' : '.'}` : 'Nobody got it.'}
+      ${esc(t.drawerName)} earns <strong>+${r.drawerGain}</strong> for the drawing.</div>
+    <div class="board">
+      <h2 class="section-head sc">Standings</h2>
+      <ol class="toc">${s.players.map((p, i) => `
+        <li class="${p.rank === 1 ? 'first' : p.rank === 2 ? 'r2' : p.rank === 3 ? 'r3' : ''}" style="animation-delay:${i * 45}ms">
+          <span class="rk">${p.rank}</span>
+          <span class="nm">${esc(p.name)}${p.drawing ? ' <span class="ornament" title="Drew this one">✎</span>' : p.got ? ' <span class="tick">✓</span>' : ''}</span>
+          <span class="leader"></span>
+          <span class="gain ${p.gain ? '' : 'zero'}">${p.gain ? '+' + p.gain : '·'}</span>
+          <span class="sc">${p.score.toLocaleString()}</span>
+        </li>`).join('')}
+      </ol>
+    </div>
+    <div class="next-row">
+      <span class="hint">Space or → to continue</span>
+      <button class="btn accent" id="next">${last ? 'Final standings' : 'Next drawer'}</button>
+    </div>`;
+}
+
+// Returns true when it handled the render.
+function renderSketch(s, main) {
+  const t = s.turn;
+  const viewKey = `sketch:${s.phase}:${t.no}`;
+  if (s.phase === 'draw' && t.gotCount > sk.gotCount) sfx.got();
+  sk.gotCount = t.gotCount;
+
+  if (main.dataset.view === viewKey) {
+    if (s.phase === 'draw') $('#skSide').innerHTML = drawSide(s);
+    syncStrokes(t);
+    return;
+  }
+  main.dataset.view = viewKey;
+  main.style.setProperty('--cat', 'var(--accent)');
+
+  if (s.phase === 'pick') {
+    sk.painter = null;
+    main.innerHTML = `
+      ${sketchMeta(t, true)}
+      <div class="q-body">
+        <div class="ornament">✎</div>
+        <h1><span class="it">${esc(t.drawerName)}</span> is choosing a word</h1>
+        <div class="kicker sc">Everyone else: get ready to guess on your phone</div>
+        <button class="textbtn" id="skSkip" title="Move on to the next drawer">Skip this turn</button>
+      </div>`;
+    $('#skSkip').onclick = () => act('skip');
+    return;
+  }
+
+  main.innerHTML = `
+    ${sketchMeta(t, s.phase === 'draw')}
+    <section class="sk-stage">
+      <div class="sk-board card"><canvas id="skCanvas"></canvas></div>
+      <div class="sk-side" id="skSide">${s.phase === 'draw' ? drawSide(s) : revealSide(s)}</div>
+    </section>`;
+  sk.painter = new Painter($('#skCanvas'), t.strokes);
+  sk.turn = t.no;
+  sk.seq = t.seq;
+  const next = $('#next');
+  if (next) next.onclick = () => act('next');
+}
+
+function syncStrokes(t) {
+  if (!sk.painter || sk.turn !== t.no || sk.seq === t.seq) return;
+  sk.painter.load(t.strokes);
+  sk.seq = t.seq;
+}
+
+// Strokes arrive between full updates, as the drawer draws.
+function sketchOnDraw(d) {
+  if (!sk.painter || d.turn !== sk.turn || d.seq !== sk.seq + 1) return;
+  sk.painter.apply(d.ops);
+  sk.seq = d.seq;
+}
+
+window.addEventListener('resize', () => { if (sk.painter && document.body.contains(sk.painter.canvas)) sk.painter.resize(); });

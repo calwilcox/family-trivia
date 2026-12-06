@@ -79,6 +79,40 @@
   .podium-list li:nth-child(2) .rk { color: var(--cobalt); }
   .podium-list li:nth-child(3) .rk { color: var(--tangerine); }
   .podium-list .nm { font-family: var(--serif); font-weight: 700; }
+  /* Sketchbook */
+  .sk-choices { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .sk-choice { width: 100%; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 16px; text-align: left; border-left: 6px solid var(--spine); transition: opacity .2s, background .2s, color .2s; }
+  .sk-choice .sk-lvl { color: var(--spine); font-size: 15px; }
+  .sk-choice .sk-w { font-family: var(--serif); font-weight: 700; font-size: 27px; line-height: 1.1; }
+  .sk-choice.picked .sk-lvl { color: #fff; }
+  .sk-draw-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .sk-target { font-family: var(--serif); font-weight: 700; font-size: 30px; line-height: 1; }
+  .sk-pad { width: 100%; max-width: calc(100dvh - 330px); min-width: 220px; aspect-ratio: 1; margin: 0 auto; padding: 0; overflow: hidden; }
+  .sk-pad canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .sk-tools { display: flex; flex-direction: column; gap: 10px; }
+  .sk-colors { display: flex; justify-content: space-between; gap: 4px; }
+  .sk-swatch { width: 34px; height: 34px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); flex: none; }
+  .sk-swatch.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
+  .sk-swatch.eraser { background: #fff; color: var(--ink-2); font-size: 18px; box-shadow: inset 0 0 0 1px var(--rule); }
+  .sk-swatch.eraser.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
+  .sk-row { display: flex; align-items: center; gap: 8px; }
+  .sk-sizes { display: flex; gap: 4px; margin-right: auto; }
+  .sk-size { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 3px; }
+  .sk-size span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--ink); }
+  .sk-size.on { background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--ink); }
+  .sk-btn { font-size: 17px; padding: .45em 1em; }
+  .sk-guess-head { font-size: 19px; color: var(--ink-2); }
+  .sk-hint { display: flex; flex-wrap: wrap; gap: 6px 5px; justify-content: center; font-family: var(--serif); font-weight: 700; font-size: 30px; line-height: 1; padding: 6px 0; }
+  .sk-hint .slot { width: .8em; text-align: center; border-bottom: 3px solid var(--ink); min-height: 1.05em; color: var(--accent); }
+  .sk-hint .gap { width: .6em; }
+  .sk-form { display: flex; gap: 8px; width: 100%; max-width: none; margin: 0; flex-direction: row; }
+  .sk-form input { flex: 1; min-width: 0; text-align: left; font-size: 24px; border-bottom-width: 2px; border-bottom-color: var(--accent); }
+  .sk-form .btn { font-size: 19px; padding: 0 18px; }
+  .sk-msg { min-height: 1.3em; color: var(--tangerine); font-style: italic; font-size: 19px; text-align: center; }
+  .sk-mine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 19px; color: var(--muted); }
+  .sk-mine li { text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25); }
+  .sk-mine li.close { color: var(--tangerine); text-decoration: none; }
+  .sk-mine li .sc { font-size: 14px; }
   .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--rule); box-shadow: 0 8px 20px -12px rgba(0,0,0,.4); padding: 6px 14px; font-style: italic; color: var(--muted); }
 </style>
 </head>
@@ -87,6 +121,8 @@
 <div class="offline" id="offline" hidden>Reconnecting…</div>
 
 <script src="/nosleep.js"></script>
+<script src="/sketch-canvas.js"></script>
+<script src="/sketch-play.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,6 +192,7 @@ async function post(path, body) {
 
 function onState(s) {
   if (s.phase === 'question' && s.question) deadlineLocal = performance.now() + s.question.remainingMs;
+  if ((s.phase === 'pick' || s.phase === 'draw') && s.turn) deadlineLocal = performance.now() + s.turn.remainingMs;
   if (s.phase !== 'question') pending = null;
   state = s;
   if (!s.joined && autoName && !autoJoinTried) {
@@ -182,13 +219,15 @@ function render() {
   if ((!s.joined || editingName) && $('#join')) return; // don't wipe a name mid-typing
   if (!s.joined || editingName) return void (app.innerHTML = joinScreen(), wireJoin());
   const bar = `<div class="bar"><span class="who">${esc(s.me.name)}</span><span class="pts sc">${s.me.score.toLocaleString()} points</span></div>`;
+  if (s.mode === 'sketch' && s.turn) return renderSketch(s, bar);
+  skView = '';
 
   if (s.phase === 'lobby') {
     app.innerHTML = `${bar}
       <div class="center">
         <div class="ornament">❦</div>
         <h1>You have<br><em>a seat.</em></h1>
-        <p class="lede">Look up at the screen.<br>The first question is coming.</p>
+        <p class="lede">Look up at the screen.<br>${s.mode === 'sketch' ? 'The first drawing is coming.' : 'The first question is coming.'}</p>
         <p class="muted sc">${s.playerCount} ${s.playerCount === 1 ? 'player' : 'players'} at the table</p>
         <button class="textbtn" id="rename">Change my name</button>
       </div>`;
@@ -321,8 +360,8 @@ function joinScreen() {
   const current = s.joined ? s.me.name : (localStorage.getItem(NAME_KEY) || '');
   return `
     <div class="center">
-      <div class="sc muted">An evening of questions</div>
-      <h1>Family<br><em>Trivia</em></h1>
+      <div class="sc muted">${s.mode === 'sketch' ? 'An evening of pictures' : 'An evening of questions'}</div>
+      <h1>Family<br><em>${s.mode === 'sketch' ? 'Sketchbook' : 'Trivia'}</em></h1>
       <div class="ornament">❦</div>
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">
@@ -422,6 +461,11 @@ async function answer(value) {
 
 // ── Countdown hairline ──
 function frame() {
+  if (state && (state.phase === 'pick' || state.phase === 'draw') && state.turn) {
+    const fill = $('#tfill');
+    const left = Math.max(0, deadlineLocal - performance.now());
+    if (fill) { fill.style.transform = `scaleX(${left / (state.turn.seconds * 1000)})`; fill.classList.toggle('low', left < 5000); }
+  }
   if (state && state.phase === 'question' && state.question) {
     const fill = $('#tfill');
     const left = Math.max(0, deadlineLocal - performance.now());

@@ -1,6 +1,9 @@
 # Family Trivia
 
-Trivia for family game night. One shared screen (TV or laptop) shows the questions, and everyone answers on their own phone.
+Games for family game night. One shared screen (TV or laptop) shows the game, and everyone plays on their own phone. Pick the game in the lobby:
+
+- **Trivia:** questions on the TV, answers on your phone.
+- **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
 
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
@@ -68,6 +71,36 @@ Other details:
 - If a phone sleeps, it reconnects without losing its score.
 - Click a name in the lobby to remove that player.
 - **End game** jumps straight to the podium.
+
+## Sketchbook: the drawing game
+
+Choose **Sketchbook** in the lobby, then pick **Turns each** (1, 2 or 3) and **Seconds to draw** (30 by default).
+
+1. Each turn, one player is the drawer. Everyone draws once per pass, in a shuffled order, and people who join partway through are added to the end.
+2. The drawer's phone offers three words, one **easy**, one **medium** and one **hard**. They have 15 seconds to choose, or they get the medium word. The TV says who's choosing, and **Skip this turn** moves on if the drawer has stepped away.
+3. The drawer draws on their phone with 8 colors, an eraser, 3 brush sizes, **Undo** and **Clear**. The drawing appears on the TV as they draw, and the drawer's phone shows who has guessed it so far.
+4. Everyone else types guesses on their phone. The TV shows:
+   - blanks for the word's letters. A letter fills in halfway through, and a second one at three quarters for longer words.
+   - a feed of wrong guesses.
+   - "✓ *name* got it!" for right guesses, never the word itself.
+   - "*name* is close…" when someone is a letter or two off. Only that person sees "So close!" and their guess.
+5. The turn ends when time runs out or everyone has guessed it. Press **Space** (or →) to end it early. The TV then shows the word and the standings. Press **Space** again for the next drawer.
+
+Guesses ignore capitals, punctuation, spaces, a leading "a" or "the", and plurals, so "Penguins" counts for *penguin*.
+
+**Scoring:**
+
+- **Guessers:** 500 for getting it, plus up to 500 more for guessing fast.
+- **The drawer:** 200 for each person who gets it, plus 200 more if everyone does.
+- **Harder words multiply both:** medium ×1.25, hard ×1.5.
+
+Words never repeat. Like questions, every word drawn in a real game is saved to `played.json`. There are about 300 words, around 100 at each level, in `words.js`. To add more, put them in the right list there, separated by commas.
+
+**In test mode**, simulated players never draw: they skip their turns, and on your turns they make a few wrong guesses and usually the right one. So you draw every turn on the test page's phone and watch it appear on the TV beside it. Use **Add a second phone** to try guessing too.
+
+## How the code is organized
+
+`server.js` holds what all games share: players, phone connections, the lobby, scores, and the played history. Each game is its own module in `games/` (`trivia.js`, `sketch.js`), with its own phases, scoring, and what the TV and phones see. The browser side of Sketchbook is in `public/sketch-*.js`. To add a game, write a module with the same shape as these two and register it in `MODES` in `server.js`.
 
 ## Adding questions
 
