@@ -6,6 +6,8 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
 - **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
 
+Next to the game picker, choose an **edition**: **Classic** or **❄ Christmas**. [More below.](#christmas-edition)
+
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
 **A round** has 25 questions by default: 6 literature, 5 film, 5 pop culture, and 3 each of history, geography and sports. They're spread so no category comes up twice in a row, and a round takes about 25 minutes. Turn off **Weighted mix** in the lobby for an even 4 per category.
@@ -116,6 +118,16 @@ Choose **Repartee** in the lobby. It needs at least 3 players. **Seconds to writ
 Prompts never repeat. Like questions and words, prompts used in a real game are saved to `played.json`. There are about 150, some of them bookish, in `prompts.js`. To add your own, write each as one line with `___` where the answer goes.
 
 **In test mode**, simulated players write stock answers ("A very confused goose") and vote at random.
+
+## Christmas edition
+
+Switch the lobby's edition to **❄ Christmas** and every game uses Christmas content. The TV and phones also turn evergreen, gold and holly red, with a little snow on the title page.
+
+- **Trivia:** 89 Christmas questions in six categories: Stories (Dickens, O. Henry, Seuss…), Films, Songs, Traditions, Around the World, and History. They use the same four kinds of question as the classic bank. A weighted round has 5 each of stories, films and songs, 4 traditions, and 3 each of the rest. The bank is in `questions-christmas.js`.
+- **Sketchbook:** 115 Christmas words, from *candy cane* (easy) to *partridge in a pear tree* (hard). They're in `CHRISTMAS_WORDS` in `words.js`.
+- **Repartee:** 50 Christmas prompts, such as "What Santa really does on December 26: ___". They're in `CHRISTMAS_PROMPTS` in `prompts.js`.
+
+The Christmas content never repeats either, and it's tracked in the same `played.json`. Trivia keeps separate settings for each edition, since the categories differ.
 
 ## How the code is organized
 

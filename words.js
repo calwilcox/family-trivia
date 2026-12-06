@@ -56,3 +56,33 @@ export const WORDS = {
     tip of the iceberg, upside down, wild goose chase, wake-up call
   `),
 };
+
+// Christmas edition words, by the same three levels.
+export const CHRISTMAS_WORDS = {
+  easy: list(`
+    Christmas tree, star, candy cane, snowman, stocking, present, bell, ornament, reindeer,
+    sleigh, Santa, elf, snowflake, wreath, gingerbread man, candle, angel, holly, mistletoe,
+    mitten, scarf, chimney, cookie, hot chocolate, penguin, polar bear, sled, icicle, bow,
+    Christmas lights, fireplace, nutcracker, drum, teddy bear, snowball, earmuffs, pine cone,
+    toy train, cocoa, North Star
+  `),
+  medium: list(`
+    ugly sweater, gingerbread house, nativity scene, North Pole, Santa's workshop, eggnog,
+    fruitcake, tinsel, advent calendar, Christmas cracker, snow globe, ice skating, sleigh ride,
+    elf on the shelf, yule log, mall Santa, wise men, manger, shepherd, Rudolph,
+    Frosty the Snowman, the Grinch, stocking stuffer, toy soldier, music box, cookies for Santa,
+    carolers, snow angel, poinsettia, sugarplum, sleigh bells, Christmas morning,
+    wrapping presents, Christmas card, Christmas dinner, roast turkey, chestnuts, star topper,
+    candy cane stripes, snowplow
+  `),
+  hard: list(`
+    Christmas spirit, naughty list, regifting, white Christmas, silent night, Boxing Day,
+    twelve days of Christmas, partridge in a pear tree, Christmas Eve, Secret Santa,
+    last-minute shopping, family photo, Ghost of Christmas Past, Scrooge, deck the halls,
+    peace on earth, figgy pudding, frankincense, tangled lights, holiday party,
+    New Year's resolution, home for the holidays, Christmas miracle, under the mistletoe,
+    gift receipt, sugar rush, holiday traffic, Santa's sleigh is overloaded, jingle all the way,
+    chestnuts roasting on an open fire, waiting up for Santa, wrapping paper avalanche,
+    burnt cookies, power outage on Christmas Eve, the night before Christmas
+  `),
+};

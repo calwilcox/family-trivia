@@ -7,7 +7,7 @@
 //   The Last Word: everyone answers the same prompt and votes for any answer but their own.
 //     Each vote is worth 300 points, and the most-voted answer earns +500.
 
-import { PROMPTS, BOT_ANSWERS } from '../prompts.js';
+import { PROMPTS as CLASSIC_PROMPTS, CHRISTMAS_PROMPTS, BOT_ANSWERS } from '../prompts.js';
 
 const VOTE_SECONDS = 20;
 const RESULT_SECONDS = 7; // how long each result stays up before the next matchup
@@ -17,6 +17,7 @@ const promptKey = p => 'prompt:' + p;
 export function createRepartee(ctx) {
   const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish } = ctx;
 
+  const prompts = () => (game.theme === 'christmas' ? CHRISTMAS_PROMPTS : CLASSIC_PROMPTS); // this edition's prompts
   const r = {
     settings: { writeSeconds: 60 },
     round: 0, // 1, 2, or 3 (The Last Word)
@@ -37,8 +38,8 @@ export function createRepartee(ctx) {
   const isFinal = () => r.round === 3;
 
   function takePrompts(n) {
-    const fresh = shuffle(PROMPTS.filter(p => !used.has(promptKey(p))));
-    const pool = fresh.length >= n ? fresh : [...fresh, ...shuffle(PROMPTS.filter(p => !fresh.includes(p)))];
+    const fresh = shuffle(prompts().filter(p => !used.has(promptKey(p))));
+    const pool = fresh.length >= n ? fresh : [...fresh, ...shuffle(prompts().filter(p => !fresh.includes(p)))];
     const out = pool.slice(0, n);
     out.forEach(p => markUsed(promptKey(p)));
     return out;
@@ -283,7 +284,7 @@ export function createRepartee(ctx) {
       const n = Math.max(3, players.size);
       const view = {
         settings: r.settings,
-        promptsLeft: PROMPTS.filter(p => !used.has(promptKey(p))).length,
+        promptsLeft: prompts().filter(p => !used.has(promptKey(p))).length,
         plan: { minutes: Math.round((2 * (r.settings.writeSeconds + n * 25) + r.settings.writeSeconds + 50) / 60) + 1 },
       };
       if (active()) view.rp = stage(null);

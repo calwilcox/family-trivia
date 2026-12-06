@@ -5,7 +5,7 @@
 // `seconds`. Guessers earn 500 plus up to 500 for speed; the drawer earns 200 for each
 // person who gets it, plus 200 more if everyone does. Harder words multiply both.
 
-import { WORDS, LEVELS, MULTIPLIER } from '../words.js';
+import { WORDS as CLASSIC_WORDS, CHRISTMAS_WORDS, LEVELS, MULTIPLIER } from '../words.js';
 
 const PICK_SECONDS = 15; // time to choose a word before one is chosen for you
 const wordKey = w => 'word:' + w;
@@ -50,6 +50,7 @@ const round10 = n => Math.round(n / 10) * 10;
 export function createSketch(ctx) {
   const { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish } = ctx;
 
+  const words = () => (game.theme === 'christmas' ? CHRISTMAS_WORDS : CLASSIC_WORDS); // this edition's word bank
   const s = {
     settings: { turns: 1, seconds: 25 },
     order: [], // drawing order, player ids; late joiners are added to the end
@@ -76,12 +77,12 @@ export function createSketch(ctx) {
   const humans = () => [...players.values()].filter(p => !p.bot);
 
   function wordsLeft() {
-    return Object.fromEntries(LEVELS.map(l => [l, WORDS[l].filter(w => !used.has(wordKey(w))).length]));
+    return Object.fromEntries(LEVELS.map(l => [l, words()[l].filter(w => !used.has(wordKey(w))).length]));
   }
 
   function pickWord(level, avoid) {
-    const fresh = WORDS[level].filter(w => !used.has(wordKey(w)) && !avoid.includes(w));
-    const pool = fresh.length ? fresh : WORDS[level].filter(w => !avoid.includes(w)); // ran out: reuse
+    const fresh = words()[level].filter(w => !used.has(wordKey(w)) && !avoid.includes(w));
+    const pool = fresh.length ? fresh : words()[level].filter(w => !avoid.includes(w)); // ran out: reuse
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -217,7 +218,7 @@ export function createSketch(ctx) {
   // Test-mode bots: a wrong guess or two, then usually the right one.
   function scheduleBots() {
     const turn = s.turnNo;
-    const all = LEVELS.flatMap(l => WORDS[l]);
+    const all = LEVELS.flatMap(l => words()[l]);
     for (const p of players.values()) {
       if (!p.bot) continue;
       const at = (ms, text) => later(() => {

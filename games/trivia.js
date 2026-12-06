@@ -1,7 +1,8 @@
 // Trivia: everyone answers the same question on their phone; the TV shows the question.
 // Four kinds of question: multiple choice (and "who wrote it?"), closest number, and order.
 
-import { QUESTIONS, CATEGORIES, WEIGHTS } from '../questions.js';
+import * as CLASSIC from '../questions.js';
+import * as CHRISTMAS from '../questions-christmas.js';
 
 const qKey = x => [x.q, x.quote || '', x.items ? x.items.map(i => i[0]).join('/') : ''].join('|');
 const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order, and quote questions
@@ -9,9 +10,16 @@ const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order
 export function createTrivia(ctx) {
   const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish } = ctx;
 
+  // The question bank for the current edition (classic or Christmas).
+  const B = () => (game.theme === 'christmas' ? CHRISTMAS : CLASSIC);
+  // Settings are kept per edition, since each has its own categories. With weighted on,
+  // each category gets its weight × perCategory questions (more of the bigger categories).
+  const fresh = bank => ({ categories: [...bank.CATEGORIES], perCategory: 4, seconds: 20, weighted: true });
+  const settingsBy = { classic: fresh(CLASSIC), christmas: fresh(CHRISTMAS) };
+  const ed = () => (game.theme === 'christmas' ? 'christmas' : 'classic');
   const t = {
-    // weighted: categories get WEIGHTS[c] × perCategory questions (more literature, film, pop culture).
-    settings: { categories: [...CATEGORIES], perCategory: 4, seconds: 20, weighted: true },
+    get settings() { return settingsBy[ed()]; },
+    set settings(v) { settingsBy[ed()] = v; },
     deck: [],
     index: -1,
     current: null, // { type, c, q, quote, options, correct | answer, scale, unit | dir, details, correctOrder }
@@ -24,16 +32,16 @@ export function createTrivia(ctx) {
 
   // How many questions a category gets this round.
   function countFor(cat, settings = t.settings) {
-    return settings.weighted ? Math.max(1, Math.round(settings.perCategory * (WEIGHTS[cat] || 1))) : settings.perCategory;
+    return settings.weighted ? Math.max(1, Math.round(settings.perCategory * (B().WEIGHTS[cat] || 1))) : settings.perCategory;
   }
 
   function buildDeck() {
     const { categories } = t.settings;
     const piles = categories.map(cat => {
       const n = countFor(cat);
-      let pool = QUESTIONS.filter(q => q.c === cat && !used.has(qKey(q)));
+      let pool = B().QUESTIONS.filter(q => q.c === cat && !used.has(qKey(q)));
       if (pool.length < n) { // running out: top up with played questions, only as many as needed
-        const seen = shuffle(QUESTIONS.filter(q => q.c === cat && used.has(qKey(q))));
+        const seen = shuffle(B().QUESTIONS.filter(q => q.c === cat && used.has(qKey(q))));
         pool = [...pool, ...seen.slice(0, n - pool.length)];
       }
       // Mix in the new question types: about a third of each category's questions.
@@ -238,7 +246,7 @@ export function createTrivia(ctx) {
 
     setSettings(body) {
       const s = t.settings;
-      const cats = Array.isArray(body.categories) ? body.categories.filter(c => CATEGORIES.includes(c)) : s.categories;
+      const cats = Array.isArray(body.categories) ? body.categories.filter(c => B().CATEGORIES.includes(c)) : s.categories;
       const per = Math.min(10, Math.max(1, Number(body.perCategory) || s.perCategory));
       const secs = Math.min(60, Math.max(5, Number(body.seconds) || s.seconds));
       const weighted = typeof body.weighted === 'boolean' ? body.weighted : s.weighted;
@@ -259,8 +267,8 @@ export function createTrivia(ctx) {
     hostView() {
       const showAnswer = game.phase === 'reveal';
       return {
-        categories: CATEGORIES,
-        available: Object.fromEntries(CATEGORIES.map(c => [c, QUESTIONS.filter(q => q.c === c && !used.has(qKey(q))).length])),
+        categories: B().CATEGORIES,
+        available: Object.fromEntries(B().CATEGORIES.map(c => [c, B().QUESTIONS.filter(q => q.c === c && !used.has(qKey(q))).length])),
         settings: t.settings,
         round: roundPlan(),
         question: game.phase === 'question' || showAnswer ? questionView(showAnswer) : null,

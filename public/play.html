@@ -124,6 +124,8 @@
   .rp-answers { justify-content: flex-start; }
   .rp-ans { align-items: flex-start; }
   .rp-ans .sc { font-size: 14px; }
+  body.xmas .bar { border-image: linear-gradient(90deg, var(--crimson) 0 25%, var(--evergreen) 25% 50%, var(--gold) 50% 75%, var(--evergreen) 75% 100%) 1; }
+  body.xmas .ornament { color: var(--evergreen); }
   .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--rule); box-shadow: 0 8px 20px -12px rgba(0,0,0,.4); padding: 6px 14px; font-style: italic; color: var(--muted); }
 </style>
 </head>
@@ -139,7 +141,9 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LETTERS = ['A', 'B', 'C', 'D'];
-const CAT_COLORS = { 'Literature': '#b3263a', 'Film': '#9c6b00', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a' };
+const CAT_COLORS = { 'Literature': '#b3263a', 'Film': '#9c6b00', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a',
+  // Christmas edition
+  'Stories': '#b3263a', 'Films': '#9c6b00', 'Songs': '#8e2f73', 'Traditions': '#1b5e3f', 'Around the World': '#234f9e' };
 const roman = n => { let r = ''; for (const [v, s] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v) { r += s; n -= v; } return r; };
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 
@@ -208,6 +212,7 @@ function onState(s) {
   if ((s.phase === 'write' || s.phase === 'vote') && s.rp) deadlineLocal = performance.now() + s.rp.remainingMs;
   if (s.phase !== 'question') pending = null;
   state = s;
+  document.body.classList.toggle('xmas', s.theme === 'christmas');
   if (!s.joined && autoName && !autoJoinTried) {
     autoJoinTried = true;
     post('/api/join', { id, name: autoName });
@@ -239,7 +244,7 @@ function render() {
   if (s.phase === 'lobby') {
     app.innerHTML = `${bar}
       <div class="center">
-        <div class="ornament">❦</div>
+        <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
         <h1>You have<br><em>a seat.</em></h1>
         <p class="lede">Look up at the screen.<br>${{ sketch: 'The first drawing is coming.', repartee: 'Your first prompts are coming.' }[s.mode] || 'The first question is coming.'}</p>
         <p class="muted sc">${s.playerCount} ${s.playerCount === 1 ? 'player' : 'players'} at the table</p>
@@ -374,9 +379,9 @@ function joinScreen() {
   const current = s.joined ? s.me.name : (localStorage.getItem(NAME_KEY) || '');
   return `
     <div class="center">
-      <div class="sc muted">${{ sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
+      <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : { sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
       <h1>Family<br><em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
-      <div class="ornament">❦</div>
+      <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">
         <input id="name" maxlength="18" placeholder="Your name" autocomplete="nickname" autocapitalize="words" value="${esc(current)}">

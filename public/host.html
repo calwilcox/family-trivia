@@ -152,6 +152,21 @@
   .mode { padding: .35em 1.2em; font-variant-caps: all-small-caps; letter-spacing: .12em; font-weight: 700; color: var(--ink-2); }
   .mode + .mode { border-left: 1px solid var(--ink); }
   .mode.on { background: var(--ink); color: #fff; }
+  .modes.ed { border-color: var(--evergreen, var(--ink)); }
+  .modes.ed .mode + .mode { border-color: var(--evergreen, var(--ink)); }
+  .modes.ed .mode.on { background: var(--evergreen, var(--ink)); }
+  .setting-row { display: flex; align-items: center; gap: 1.2vw; flex-wrap: wrap; }
+  .setting-row .lbl { color: var(--ink-2); }
+
+  /* Christmas edition */
+  body.xmas .titlepage { background: var(--evergreen); box-shadow: 0 24px 48px -30px rgba(27, 94, 63, .9); position: relative; overflow: hidden; }
+  body.xmas .titlepage h1 em, body.xmas .titlepage .ornament { color: #e8c062; }
+  body.xmas .qr-frame { box-shadow: 0 0 0 1px rgba(255, 255, 255, .4), 0 0 0 7px var(--evergreen), 0 0 0 8px rgba(232, 192, 98, .7); }
+  body.xmas .masthead .title em { color: var(--evergreen); }
+  .snow { position: absolute; inset: 0; pointer-events: none; }
+  .snow i { position: absolute; top: -5%; color: rgba(255, 255, 255, .55); font-style: normal; animation: snowfall linear infinite; }
+  @keyframes snowfall { to { transform: translateY(110vh) rotate(160deg); } }
+  @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 
   /* Sketchbook */
   .sk-stage { flex: 1; min-height: 0; display: flex; gap: 3vw; margin-top: 1.4vw; }
@@ -225,7 +240,9 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const key = new URLSearchParams(location.search).get('key') || '';
 const roman = n => { let r = ''; for (const [v, s] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v) { r += s; n -= v; } return r; };
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-const CAT_COLORS = { 'Literature': '#b3263a', 'Film': '#9c6b00', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a' };
+const CAT_COLORS = { 'Literature': '#b3263a', 'Film': '#9c6b00', 'History': '#234f9e', 'Geography': '#1a7a5a', 'Pop Culture': '#8e2f73', 'Sports': '#d7642a',
+  // Christmas edition
+  'Stories': '#b3263a', 'Films': '#9c6b00', 'Songs': '#8e2f73', 'Traditions': '#1b5e3f', 'Around the World': '#234f9e' };
 const catColor = c => CAT_COLORS[c] || '#17161a';
 const plain = url => url.replace(/^https?:\/\//, '');
 
@@ -283,6 +300,13 @@ es.addEventListener('draw', e => sketchOnDraw(JSON.parse(e.data)));
 const timed = s => (s.phase === 'question' ? s.question : (s.phase === 'pick' || s.phase === 'draw') ? s.turn
   : (s.phase === 'write' || s.phase === 'vote') ? s.rp : null);
 
+// The Christmas edition's blurbs, laid over MODE_TEXT.
+const XMAS_TEXT = {
+  trivia: { kicker: 'A Christmas edition', sub: 'On carols and classics, films, traditions, and Christmas around the world.' },
+  sketch: { kicker: 'A Christmas edition', sub: 'Draw a bit of Christmas on your phone. Everyone else guesses on theirs.' },
+  repartee: { kicker: 'A Christmas edition', sub: 'Write the merriest answer. The room decides who wins.' },
+};
+
 // Names and blurbs for each game, on the masthead and the lobby's title page.
 const MODE_TEXT = {
   trivia: { title: 'Trivia', kicker: 'An evening of questions', sub: 'On letters, history, geography, the screen, and the games we watch.', again: 'questions' },
@@ -308,7 +332,9 @@ function render() {
   const s = state;
   $('#endBtn').hidden = ['lobby', 'final'].includes(s.phase);
   $('#joinHint').innerHTML = s.phase === 'lobby' ? '' : `Join at <strong>${esc(plain(s.joinUrl))}</strong>`;
-  $('#mastTitle').innerHTML = `Family <em>${MODE_TEXT[s.mode].title}</em>`;
+  const xmas = s.theme === 'christmas';
+  document.body.classList.toggle('xmas', xmas);
+  $('#mastTitle').innerHTML = `Family <em>${MODE_TEXT[s.mode].title}</em>${xmas ? ' <span class="edition">at Christmas</span>' : ''}`;
   const main = $('#main');
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, main);
   if (s.mode === 'repartee' && s.rp) return renderRepartee(s, main);
@@ -330,17 +356,22 @@ function render() {
 }
 
 function lobby(s, settings) {
-  const text = MODE_TEXT[s.mode];
+  const xmas = s.theme === 'christmas';
+  const text = { ...MODE_TEXT[s.mode], ...(xmas ? XMAS_TEXT[s.mode] : {}) };
+  // A light snowfall on the Christmas title page: fixed positions, so it doesn't jump on each update.
+  const snow = xmas ? `<div class="snow" aria-hidden="true">${Array.from({ length: 18 }, (_, i) =>
+    `<i style="left:${(i * 37) % 100}%;font-size:${10 + (i * 7) % 14}px;animation-duration:${9 + (i * 5) % 9}s;animation-delay:-${(i * 3) % 11}s">❄</i>`).join('')}</div>` : '';
   const cast = s.players.length
     ? `<div class="cast">${s.players.map((p, i) => `<button class="${p.online ? '' : 'off'} ${p.bot ? 'bot' : ''}" data-kick="${esc(p.id)}" title="Click to remove" style="animation-delay:${i * 30}ms">${esc(p.name)}</button>`).join('')}</div>`
     : `<div class="empty">The stage is empty. Scan the code to take your seat.</div>`;
   return `
   <section class="lobby">
     <div class="titlepage">
+      ${snow}
       <div class="kicker sc">${text.kicker}</div>
       <h1>Family<br><em>${text.title}</em></h1>
       <p class="sub">${text.sub}</p>
-      <div class="ornament">❦</div>
+      <div class="ornament">${xmas ? '❄' : '❦'}</div>
       <div class="qr-frame"><div class="qr">${s.qr}</div></div>
       <div class="join-caption"><span class="sc">Scan to take your seat</span><br><span class="url">${esc(plain(s.joinUrl))}</span></div>
     </div>
@@ -351,7 +382,12 @@ function lobby(s, settings) {
       </div>
       <div class="settings">
         <h2 class="section-head sc">Contents</h2>
-        <div class="modes">${s.modes.map(m => `<button class="mode ${m.id === s.mode ? 'on' : ''}" data-mode="${m.id}">${esc(m.title)}</button>`).join('')}</div>
+        <div class="setting-row">
+          <div class="modes">${s.modes.map(m => `<button class="mode ${m.id === s.mode ? 'on' : ''}" data-mode="${m.id}">${esc(m.title)}</button>`).join('')}</div>
+          <div class="modes ed" title="Classic or Christmas questions, words and prompts, for every game">
+            <button class="mode ${xmas ? '' : 'on'}" data-ed="classic">Classic</button><button class="mode ${xmas ? 'on' : ''}" data-ed="christmas">❄ Christmas</button>
+          </div>
+        </div>
         ${settings}
       </div>
     </div>
@@ -521,6 +557,7 @@ function wire(s) {
   on('#next', () => act('next'));
   on('#again', () => act('lobby'));
   document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => act('mode', { mode: el.dataset.mode }));
+  document.querySelectorAll('[data-ed]').forEach(el => el.onclick = () => act('theme', { theme: el.dataset.ed }));
   if (s.mode === 'sketch' && s.phase === 'lobby') wireSketchSettings(s);
   if (s.mode === 'repartee' && s.phase === 'lobby') wireReparteeSettings(s);
   on('#weighted', () => act('settings', { ...s.settings, weighted: !s.settings.weighted }));

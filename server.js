@@ -60,7 +60,8 @@ function markUsed(key) {
 
 // phase: lobby | final, or the current game's own phases
 // (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result | scores)
-const game = { mode: 'trivia', phase: 'lobby' };
+// theme: 'classic' or 'christmas'; every game draws its questions, words or prompts from it.
+const game = { mode: 'trivia', phase: 'lobby', theme: 'classic' };
 
 const shuffle = arr => {
   const a = [...arr];
@@ -131,6 +132,7 @@ function hostView() {
   return {
     role: 'host',
     mode: game.mode,
+    theme: game.theme,
     modes: Object.values(MODES).map(x => ({ id: x.id, title: x.title })),
     phase: game.phase,
     joinUrl: JOIN_URL,
@@ -145,7 +147,7 @@ function hostView() {
 
 function playerView(id) {
   const me = players.get(id);
-  const base = { role: 'player', mode: game.mode, phase: game.phase, playerCount: players.size };
+  const base = { role: 'player', mode: game.mode, theme: game.theme, phase: game.phase, playerCount: players.size };
   if (!me) return { ...base, joined: false };
   const view = {
     ...base,
@@ -280,6 +282,11 @@ const server = http.createServer(async (req, res) => {
 
     if (action === 'mode' && game.phase === 'lobby' && MODES[body.mode]) {
       game.mode = body.mode;
+      broadcast();
+      return ok();
+    }
+    if (action === 'theme' && game.phase === 'lobby' && ['classic', 'christmas'].includes(body.theme)) {
+      game.theme = body.theme;
       broadcast();
       return ok();
     }
