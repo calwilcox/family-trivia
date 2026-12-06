@@ -51,7 +51,7 @@ export function createSketch(ctx) {
   const { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish } = ctx;
 
   const s = {
-    settings: { turns: 1, seconds: 30 },
+    settings: { turns: 1, seconds: 25 },
     order: [], // drawing order, player ids; late joiners are added to the end
     drawn: new Map(), // id -> turns drawn so far
     turnNo: 0,

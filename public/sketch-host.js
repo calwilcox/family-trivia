@@ -15,7 +15,7 @@ function sketchSettings(s) {
         <select id="skTurns">${[1, 2, 3].map(v => `<option ${v === st.turns ? 'selected' : ''}>${v}</option>`).join('')}</select>
       </label>
       <label>Seconds to draw
-        <select id="skSecs">${[20, 30, 45, 60].map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <select id="skSecs">${[20, 25, 30, 45, 60].map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
       </label>
     </div>
     <div class="it muted">Words left: ${left.easy} easy, ${left.medium} medium, ${left.hard} hard.

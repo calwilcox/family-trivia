@@ -74,7 +74,7 @@ Other details:
 
 ## Sketchbook: the drawing game
 
-Choose **Sketchbook** in the lobby, then pick **Turns each** (1, 2 or 3) and **Seconds to draw** (30 by default).
+Choose **Sketchbook** in the lobby, then pick **Turns each** (1, 2 or 3) and **Seconds to draw** (25 by default).
 
 1. Each turn, one player is the drawer. Everyone draws once per pass, in a shuffled order, and people who join partway through are added to the end.
 2. The drawer's phone offers three words, one **easy**, one **medium** and one **hard**. They have 15 seconds to choose, or they get the medium word. The TV says who's choosing, and **Skip this turn** moves on if the drawer has stepped away.

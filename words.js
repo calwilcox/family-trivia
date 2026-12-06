@@ -37,7 +37,7 @@ export const WORDS = {
     lawn mower, lemonade stand, mustache, scuba diver, tightrope, waffle, popcorn, sushi,
     fireworks, ice skating, yo-yo
   `),
-  // Ideas, actions and sayings: a real challenge in 30 seconds.
+  // Ideas, actions and sayings: a real challenge in 25 seconds.
   hard: list(`
     procrastinate, gravity, echo, nightmare, daydream, jealousy, homesick, invisible,
     time travel, hibernation, sleepwalking, hiccups, sneeze, yawn, brainstorm, traffic jam,
