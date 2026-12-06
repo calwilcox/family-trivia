@@ -41,10 +41,18 @@ function rpWriters(s) {
   </div>`;
 }
 
+// The Last Word with a big group: four answers across past 9, five past 14, and smaller
+// type if any answer is long (they can run to 80 characters).
+const rpCrowd = rp => {
+  if (!rp.final || rp.answers.length <= 9) return '';
+  const long = rp.answers.some(a => (a.text || '').length > 45) ? ' long' : '';
+  return (rp.answers.length > 14 ? 'crowd' : 'lots') + long;
+};
+
 function rpCards(rp, reveal) {
   const top = reveal ? Math.max(...rp.answers.map(a => a.votes || 0)) : 0;
   const total = reveal ? rp.answers.reduce((n, a) => n + (a.votes || 0), 0) : 0;
-  return `<div class="rp-cards ${rp.final ? 'many' : ''}">${rp.answers.map((a, i) => {
+  return `<div class="rp-cards ${rp.final ? 'many' : ''} ${rpCrowd(rp)}">${rp.answers.map((a, i) => {
     const win = reveal && top > 0 && a.votes === top;
     return `
     <div class="card answer rp-card opt-${i % 4} ${reveal ? (win ? 'win' : 'dim') : ''}" style="animation-delay:${i * 90}ms">
@@ -96,7 +104,7 @@ function renderRepartee(s, main) {
   if (s.phase === 'vote' || s.phase === 'result') {
     const reveal = s.phase === 'result';
     main.innerHTML = `${rpMeta(rp, !reveal)}
-      <section class="rp-stage">
+      <section class="rp-stage ${rpCrowd(rp)}">
       <div class="q-body small rp-q"><h1>${rpPrompt(rp.prompt)}</h1></div>
       ${rpCards(rp, reveal)}
       <div class="answered">

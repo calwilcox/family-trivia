@@ -60,7 +60,7 @@ function markUsed(key) {
 
 // phase: lobby | standings | final, or the current game's own phases
 // (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result)
-// theme: 'classic' (Family), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
+// theme: 'classic' (Whitney), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
 const game = { mode: 'trivia', phase: 'lobby', theme: 'classic' };
 
 // ── The game clock: every timer and countdown runs on it, so Pause can stop them all ──
@@ -229,7 +229,8 @@ const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), repartee: 
 const mode = () => MODES[game.mode];
 
 // ── Test-mode bots: simulated players that play on their own ──
-const BOT_NAMES = ['Austen', 'Brontë', 'Melville', 'Twain', 'Woolf', 'Orwell', 'Eliot', 'Hardy', 'Wilde', 'Poe', 'Alcott', 'Thoreau'];
+const BOT_NAMES = ['Austen', 'Brontë', 'Melville', 'Twain', 'Woolf', 'Orwell', 'Eliot', 'Hardy', 'Wilde', 'Poe', 'Alcott', 'Thoreau',
+  'Dickens', 'Tolkien', 'Hugo', 'Fitzgerald', 'Faulkner', 'Steinbeck', 'Shelley', 'Kipling'];
 
 function addBots(count) {
   let made = 0;
@@ -442,7 +443,7 @@ const server = http.createServer(async (req, res) => {
     if (action === 'skip' && mode().skip) { mode().skip(); return ok(); }
     if (action === 'end') { finish(); return ok(); }
     if (action === 'lobby') { toLobby(); return ok(); }
-    if (action === 'bots') { addBots(Math.min(12, Math.max(1, Number(body.count) || 5))); return ok(); }
+    if (action === 'bots') { addBots(Math.min(20, Math.max(1, Number(body.count) || 5))); return ok(); }
     if (action === 'clear-bots') { removeBots(); return ok(); }
     if (action === 'reset') {
       // Test-mode reset: everyone out; forget questions and words seen while testing (never the real played list).

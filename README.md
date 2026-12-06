@@ -6,7 +6,7 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
 - **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
 
-Next to the game picker, choose an **edition**: **Family**, **General** or **❄ Christmas**. [More below.](#general-edition)
+Next to the game picker, choose an **edition**: **Whitney**, **General** or **❄ Christmas**. [More below.](#general-edition)
 
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
@@ -112,7 +112,7 @@ Choose **Repartee** in the lobby. It needs at least 3 players. **Seconds to writ
 2. **Voting:** each prompt comes up on the TV with its two answers, unsigned. Everyone except the two authors votes on their phone. The authors' phones just say "This one's yours." Then the TV shows who wrote what and how the votes split, and moves to the next matchup after a few seconds. Press **Space** to skip ahead.
 3. Between rounds the TV shows the standings for 15 seconds, then the next round starts (Space starts it sooner).
 4. **Round II** works the same way, with double points.
-5. **The Last Word:** everyone answers the same prompt, sees all the answers, and votes for any answer but their own.
+5. **The Last Word:** everyone answers the same prompt, sees all the answers, and votes for any answer but their own. Voting time grows with the number of answers (24 seconds for 4, 56 for 20), and so does how long the results stay up (7 to 15 seconds). Voting ends early once everyone has voted.
 
 **Scoring:**
 
@@ -125,11 +125,11 @@ Prompts never repeat. Like questions and words, prompts used in a real game are 
 
 ## General edition
 
-Switch the lobby's edition to **General** for a crowd that isn't your family, such as high school or college friends. The title reads *Game Night* rather than *Family*.
+Switch the lobby's edition to **General** for a crowd that isn't your family, such as high school or college friends. The title reads *Game Night Trivia* (or Sketchbook, Repartee); the Whitney edition shows just the game's name.
 
 - **Trivia:** 119 questions in seven categories: Music, Movies & TV, Games & Tech, Science, Sports, Geography, and History. They're pitched at high school and college-age players and use the same four kinds of question as the other banks. A weighted round has 5 each of music and movies & TV, 4 each of games & tech and science, and 3 each of the rest. The bank is in `questions-general.js`.
-- **Sketchbook:** uses the Family words, which were already general.
-- **Repartee:** uses the Family prompts, less the ones about family (parents, grandparents, kids).
+- **Sketchbook:** uses the Whitney words, which were already general.
+- **Repartee:** uses the Whitney prompts, less the ones about family (parents, grandparents, kids).
 
 ## Christmas edition
 

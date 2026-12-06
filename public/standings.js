@@ -59,6 +59,9 @@ function renderStandings(s, main) {
   main.style.setProperty('--cat', 'var(--accent)');
   const h = stHeadline(st);
   const rows = st.rows;
+  const cols = rows.length > 12 ? 2 : 1;
+  const perCol = Math.ceil(rows.length / cols);
+  const spot = i => `--row:${i % perCol};--col:${Math.floor(i / perCol)}`;
   main.innerHTML = `
     <div class="q-meta">
       <span class="sc">Standings</span><span class="sc muted">${esc(stAfter(st))}</span>
@@ -69,8 +72,8 @@ function renderStandings(s, main) {
         <h1 class="st-title">${esc(h.title)}</h1>
         ${h.sub ? `<p class="st-sub">${esc(h.sub)}</p>` : ''}
       </header>
-      <ol class="st-list" id="stList">${rows.map(r => `
-        <li class="st-row" style="--at:${r.from};animation-delay:${r.from * 50}ms">
+      <ol class="st-list" id="stList" style="--cols:${cols}">${rows.map(r => `
+        <li class="st-row" style="${spot(r.from)};animation-delay:${r.from * 40}ms">
           <span class="st-rk">${r.prevRank ?? ''}</span>
           <span class="st-nm">${esc(r.name)}${r.streak >= 3 ? ` <span class="ornament" title="${r.streak} in a row">✦</span>` : ''}</span>
           <span class="st-move sc"></span>
@@ -93,9 +96,9 @@ function renderStandings(s, main) {
     if (!document.body.contains(list)) return;
     list.style.height = '';
     const avail = list.getBoundingClientRect().height;
-    const rowH = Math.min(avail / Math.max(rows.length, 1), window.innerHeight * 0.085);
+    const rowH = Math.min(avail / Math.max(perCol, 1), window.innerHeight * 0.085);
     list.style.setProperty('--h', rowH + 'px');
-    list.style.height = rowH * rows.length + 'px';
+    list.style.height = rowH * perCol + 'px';
   };
   stSize();
 
@@ -105,7 +108,8 @@ function renderStandings(s, main) {
     if (main.dataset.view !== key) return;
     els.forEach((el, i) => {
       const r = rows[i];
-      el.style.setProperty('--at', i);
+      el.style.setProperty('--row', i % perCol);
+      el.style.setProperty('--col', Math.floor(i / perCol));
       el.querySelector('.st-rk').textContent = r.rank;
       const mv = el.querySelector('.st-move');
       mv.textContent = stMove(r.move);

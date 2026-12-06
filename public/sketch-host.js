@@ -62,6 +62,7 @@ function drawSide(s) {
     <div class="sk-who"><span class="pen">✎</span> <strong>${esc(t.drawerName)}</strong> is drawing</div>
     ${hintHtml(t.hint)}
     <div class="sk-count it">${t.gotCount} of ${t.guesserCount} ${t.gotCount === 1 ? 'has' : 'have'} it</div>
+    ${t.gotCount ? `<div class="sk-have"><span class="tick">✓</span> ${s.players.filter(p => p.got && !p.drawing).map(p => `<span class="nm">${esc(p.name)}</span>`).join(' · ')}</div>` : ''}
     <ol class="sk-feed">${feedHtml(t)}</ol>`;
 }
 
@@ -74,7 +75,7 @@ function revealSide(s) {
     <div class="sk-word">${esc(r.word)}</div>
     <div class="sk-count it">${r.got ? `${r.got} of ${r.of} got it${r.everyone ? ', everyone!' : '.'}` : 'Nobody got it.'}
       ${esc(t.drawerName)} earns <strong>+${r.drawerGain}</strong> for the drawing.</div>
-    ${got.length ? `<ol class="toc sk-got">${got.map((p, i) => `
+    ${got.length ? `<ol class="toc sk-got ${got.length > 8 ? 'cols' : ''}" style="--per:${Math.ceil(got.length / 2)}">${got.map((p, i) => `
       <li style="animation-delay:${i * 60}ms"><span class="tick">✓</span><span class="nm">${esc(p.name)}</span><span class="leader"></span><span class="gain">+${p.gain.toLocaleString()}</span></li>`).join('')}
     </ol>` : ''}
     <div class="next-row">

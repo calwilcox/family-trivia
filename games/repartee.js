@@ -10,7 +10,11 @@
 import { PROMPTS as CLASSIC_PROMPTS, CHRISTMAS_PROMPTS, BOT_ANSWERS } from '../prompts.js';
 
 const VOTE_SECONDS = 20;
-const RESULT_SECONDS = 7; // how long each result stays up before the next matchup (8 for The Last Word)
+const RESULT_SECONDS = 7; // how long each result stays up before the next matchup
+// The Last Word shows every answer at once, so its clocks grow with the number of answers:
+// 4 answers get 24s to vote and 7s of results; 10 get 36s and 10s; 20 get 56s and 15s.
+const lastWordVoteSeconds = n => Math.min(60, 16 + 2 * n);
+const lastWordResultSeconds = n => Math.min(15, Math.round(5 + n / 2));
 const BREAK_SECONDS = 15; // standings between rounds
 const MAX_LEN = 80;
 const promptKey = p => 'prompt:' + p;
@@ -119,7 +123,7 @@ export function createRepartee(ctx) {
   function startVote() {
     clearTimers();
     game.phase = 'vote';
-    startClock(isFinal() ? VOTE_SECONDS + 10 : VOTE_SECONDS);
+    startClock(isFinal() ? lastWordVoteSeconds(r.final.order.length) : VOTE_SECONDS);
     later(showResult, r.limit + 300);
     broadcast();
     scheduleBotVoting();
@@ -184,7 +188,7 @@ export function createRepartee(ctx) {
     }
     game.phase = 'result';
     broadcast();
-    later(afterResult, (isFinal() ? RESULT_SECONDS + 1 : RESULT_SECONDS) * 1000);
+    later(afterResult, (isFinal() ? lastWordResultSeconds(r.final.order.length) : RESULT_SECONDS) * 1000);
   }
 
   function afterResult() {
@@ -285,7 +289,7 @@ export function createRepartee(ctx) {
       const view = {
         settings: r.settings,
         promptsLeft: prompts().filter(p => !used.has(promptKey(p))).length,
-        plan: { minutes: Math.round((2 * (r.settings.writeSeconds + n * 25) + r.settings.writeSeconds + 50) / 60) + 1 },
+        plan: { minutes: Math.round((2 * (r.settings.writeSeconds + n * 25) + r.settings.writeSeconds + lastWordVoteSeconds(n) + lastWordResultSeconds(n)) / 60) + 1 },
       };
       if (active()) view.rp = stage(null);
       return view;

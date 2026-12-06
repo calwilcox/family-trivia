@@ -389,7 +389,7 @@ function joinScreen() {
   return `
     <div class="center">
       <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : s.theme === 'general' && s.mode === 'trivia' ? 'A general edition' : { sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
-      <h1>${s.theme === 'general' ? 'Game Night' : 'Family'}<br><em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
+      <h1>${s.theme === 'general' ? 'Game Night<br>' : ''}<em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
       <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">

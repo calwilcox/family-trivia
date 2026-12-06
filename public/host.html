@@ -42,6 +42,7 @@
   .section-head::after { content: ''; flex: 1; border-top: 1px solid var(--rule); transform: translateY(-.3em); }
   .section-head .count { color: var(--accent); font-style: italic; font-variant-caps: normal; letter-spacing: 0; font-weight: 500; }
   .cast { columns: 2; column-gap: 2.4vw; font-size: clamp(20px, 2.2vw, 42px); line-height: 1.5; min-height: 4em; }
+  .cast.many { columns: 3; font-size: clamp(15px, 1.35vw, 26px); line-height: 1.38; }
   .cast button { display: block; text-align: left; padding: 0; font-family: var(--serif); font-weight: 700; break-inside: avoid; animation: fade-up .4s ease-out both; }
   .cast button:hover { color: var(--accent); text-decoration: line-through; }
   .cast button.off { color: var(--muted); }
@@ -74,6 +75,7 @@
   .answered .tally { font-style: italic; color: var(--ink-2); }
   .answered .who { display: flex; flex-wrap: wrap; gap: .2em 1em; }
   .answered .who span { transition: color .25s; }
+  .answered.many .who { font-size: .78em; gap: .15em .8em; }
   .answered .who span.yes { color: var(--ink); text-decoration: underline; text-decoration-color: var(--cat); text-decoration-thickness: 2px; text-underline-offset: .25em; }
 
   /* New question types */
@@ -109,6 +111,22 @@
   .reveal .opt { min-height: 0; padding: .9vw 1.4vw; font-size: clamp(20px, 2.3vw, 46px); }
   .reveal .guesses, .reveal .seq { width: 100%; max-width: 1000px; margin: 0 auto; }
   .reveal .answered { justify-content: center; }
+  /* Many guesses: two columns, read down the left then the right */
+  .reveal .guesses.cols { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--per), auto); grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    column-gap: 2.6vw; max-width: 1600px; font-size: clamp(15px, 1.4vw, 28px); }
+  .reveal .guesses.cols .off { min-width: 0; }
+  .reveal .guesses.cols .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sk-got.cols { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--per), auto); grid-template-columns: 1fr 1fr; column-gap: 2vw; font-size: clamp(15px, 1.3vw, 26px); }
+  .sk-have { font-size: clamp(15px, 1.3vw, 25px); color: var(--ink-2); line-height: 1.5; }
+  .sk-have .nm { font-weight: 700; color: var(--ink); }
+  .rp-cards.many.lots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6vw .9vw; }
+  .rp-cards.many.lots .rp-card { padding: .9vw 1.1vw; font-size: clamp(16px, 1.8vw, 36px); }
+  .rp-cards.many.crowd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7vw .8vw; }
+  .rp-cards.many.crowd .rp-card { padding: .8vw .9vw; font-size: clamp(15px, 1.55vw, 31px); }
+  .rp-cards.many.lots.long .rp-card { font-size: clamp(15px, 1.5vw, 30px); }
+  .rp-cards.many.crowd.long .rp-card { font-size: clamp(14px, 1.25vw, 25px); }
+  .rp-stage.lots .rp-q h1, .rp-stage.crowd .rp-q h1 { font-size: clamp(24px, 2.6vw, 50px); }
+  .rp-stage.lots, .rp-stage.crowd { padding-bottom: 1vh; }
   .reveal .q-body h1 { font-size: clamp(28px, 3.1vw, 62px); }
   .board { display: flex; flex-direction: column; min-height: 0; }
   .board .toc { display: flex; flex-direction: column; gap: .35vw; overflow: hidden; font-size: clamp(18px, 1.8vw, 35px); }
@@ -222,7 +240,7 @@
 <body>
 <div id="app">
   <header class="masthead">
-    <div class="title" id="mastTitle">Family <em>Trivia</em></div>
+    <div class="title" id="mastTitle"><em>Trivia</em></div>
     <div class="center sc" id="dateline"></div>
     <div class="right">
       <span class="sc" id="joinHint"></span>
@@ -335,7 +353,7 @@ const XMAS_TEXT = {
 };
 
 // The General edition isn't a family night: it reads "Game Night".
-const brand = s => (s.theme === 'general' ? 'Game Night' : 'Family');
+const brand = s => (s.theme === 'general' ? 'Game Night' : ''); // the Whitney edition shows just the game's name
 
 // Names and blurbs for each game, on the masthead and the lobby's title page.
 const MODE_TEXT = {
@@ -367,7 +385,7 @@ function render() {
   $('#joinHint').innerHTML = s.phase === 'lobby' ? '' : `Join at <strong>${esc(plain(s.joinUrl))}</strong>`;
   const xmas = s.theme === 'christmas';
   document.body.classList.toggle('xmas', xmas);
-  $('#mastTitle').innerHTML = `${brand(s)} <em>${MODE_TEXT[s.mode].title}</em>${xmas ? ' <span class="edition">at Christmas</span>' : ''}`;
+  $('#mastTitle').innerHTML = `${brand(s) ? brand(s) + ' ' : ''}<em>${MODE_TEXT[s.mode].title}</em>${xmas ? ' <span class="edition">at Christmas</span>' : ''}`;
   const main = $('#main');
   if (s.phase === 'standings') return renderStandings(s, main);
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, main);
@@ -396,14 +414,14 @@ function lobby(s, settings) {
   const snow = xmas ? `<div class="snow" aria-hidden="true">${Array.from({ length: 18 }, (_, i) =>
     `<i style="left:${(i * 37) % 100}%;font-size:${10 + (i * 7) % 14}px;animation-duration:${9 + (i * 5) % 9}s;animation-delay:-${(i * 3) % 11}s">❄</i>`).join('')}</div>` : '';
   const cast = s.players.length
-    ? `<div class="cast">${s.players.map((p, i) => `<button class="${p.online ? '' : 'off'} ${p.bot ? 'bot' : ''}" data-kick="${esc(p.id)}" title="Click to remove" style="animation-delay:${i * 30}ms">${esc(p.name)}</button>`).join('')}</div>`
+    ? `<div class="cast ${s.players.length > 12 ? 'many' : ''}">${s.players.map((p, i) => `<button class="${p.online ? '' : 'off'} ${p.bot ? 'bot' : ''}" data-kick="${esc(p.id)}" title="Click to remove" style="animation-delay:${i * 30}ms">${esc(p.name)}</button>`).join('')}</div>`
     : `<div class="empty">The stage is empty. Scan the code to take your seat.</div>`;
   return `
   <section class="lobby">
     <div class="titlepage">
       ${snow}
       <div class="kicker sc">${text.kicker}</div>
-      <h1>${brand(s)}<br><em>${text.title}</em></h1>
+      <h1>${brand(s) ? brand(s) + '<br>' : ''}<em>${text.title}</em></h1>
       <p class="sub">${text.sub}</p>
       <div class="ornament">${xmas ? '❄' : '❦'}</div>
       <div class="qr-frame"><div class="qr">${s.qr}</div></div>
@@ -418,8 +436,8 @@ function lobby(s, settings) {
         <h2 class="section-head sc">Contents</h2>
         <div class="setting-row">
           <div class="modes">${s.modes.map(m => `<button class="mode ${m.id === s.mode ? 'on' : ''}" data-mode="${m.id}">${esc(m.title)}</button>`).join('')}</div>
-          <div class="modes ed" title="Family, General or Christmas questions, words and prompts, for every game">
-            ${[['classic', 'Family'], ['general', 'General'], ['christmas', '❄ Christmas']].map(([id, name]) =>
+          <div class="modes ed" title="Whitney, General or Christmas questions, words and prompts, for every game">
+            ${[['classic', 'Whitney'], ['general', 'General'], ['christmas', '❄ Christmas']].map(([id, name]) =>
               `<button class="mode ${s.theme === id ? 'on' : ''}" data-ed="${id}">${name}</button>`).join('')}
           </div>
         </div>
@@ -498,7 +516,7 @@ function question(s) {
     ${meta(q, true)}
     ${questionBody(q)}
     ${answerArea(q)}
-    <div class="answered">
+    <div class="answered ${seated.length > 12 ? 'many' : ''}">
       <span class="tally">${s.answeredCount} of ${seated.length} have answered</span>
       <span class="who">${seated.map(p => `<span class="${p.answered ? 'yes' : ''}">${esc(p.name)}</span>`).join('')}</span>
     </div>`;
@@ -523,9 +541,10 @@ function revealArea(s) {
   const q = s.question;
   if (q.type === 'number') {
     const guesses = s.players.filter(p => p.answered && p.result).sort((a, b) => a.result.err - b.result.err);
+    const gcols = guesses.length > 14 ? 3 : guesses.length > 8 ? 2 : 1; // columns, so up to 20 guesses fit
     return `
       <div class="big-answer"><span class="sc muted">The answer</span><strong>${fmtNum(q.answer, q.unit)}</strong>${q.unit ? `<span class="it">${esc(q.unit)}</span>` : ''}</div>
-      <ol class="toc guesses">${guesses.length ? guesses.map((p, i) => `
+      <ol class="toc guesses ${gcols > 1 ? 'cols' : ''}" style="--per:${Math.ceil(guesses.length / gcols)};--n:${gcols}">${guesses.length ? guesses.map((p, i) => `
         <li class="${p.result.closest ? 'closest' : ''}" style="animation-delay:${i * 45}ms">
           <span class="nm">${esc(p.name)}</span>
           <span class="leader"></span>

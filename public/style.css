@@ -128,18 +128,20 @@ body.xmas .colorbar { background: linear-gradient(90deg, var(--crimson) 0 25%, v
 .st-title { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4.2vw, 88px); line-height: 1; margin: 0; animation: fade-up .5s ease-out both; }
 .st-sub { font-style: italic; color: var(--ink-2); font-size: clamp(18px, 1.8vw, 34px); margin: .5vw 0 0; animation: fade-up .5s .15s ease-out both; }
 .st-list { position: relative; flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; --h: 60px; }
+.st-list { --cols: 1; --gap: 3vw; }
 .st-row {
-  position: absolute; left: 0; right: 0; top: 0; height: var(--h);
+  position: absolute; left: 0; top: 0; height: var(--h);
+  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
   display: flex; align-items: center; gap: .55em; padding: 0 .7em; border-radius: 3px;
-  font-size: min(calc(var(--h) * .5), 3vw);
-  transform: translateY(calc(var(--h) * var(--at)));
+  font-size: min(calc(var(--h) * .5), calc(3vw - (var(--cols) - 1) * 1vw));
+  transform: translate(calc(var(--col, 0) * (100% + var(--gap))), calc(var(--h) * var(--row, 0)));
   transition: transform .95s cubic-bezier(.22, .9, .25, 1), background .6s ease;
   animation: ink-in .45s ease-out both;
 }
 .st-row .leader { flex: 1; min-width: 1em; align-self: center; border-bottom: 2px dotted var(--rule); }
 .st-rk { font-family: var(--display); font-weight: 700; width: 1.5em; color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
 .st-nm { font-family: var(--serif); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14ch; }
-.st-move { font-size: .62em; min-width: 2.6em; opacity: 0; transform: translateY(.3em); transition: opacity .4s .5s, transform .4s .5s; }
+.st-move { font-size: .72em; min-width: 2.6em; opacity: 0; transform: translateY(.3em); transition: opacity .4s .5s, transform .4s .5s; }
 .st-move.show { opacity: 1; transform: none; }
 .st-move.up { color: var(--emerald); }
 .st-move.down { color: var(--crimson); }
