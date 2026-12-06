@@ -137,6 +137,7 @@
 <script src="/sketch-canvas.js"></script>
 <script src="/sketch-play.js"></script>
 <script src="/repartee-play.js"></script>
+<script src="/standings.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -230,7 +231,7 @@ function render() {
   // Skip re-rendering when nothing this player can see has changed (keeps taps from being swallowed).
   if (s.question && draftFor !== s.question.index) { draftFor = s.question.index; numDraft = ''; orderDraft = [0, 1, 2, 3]; formError = ''; orderTouched = false; autoSent = false; }
   const keyObj = { ...s, question: s.question ? { ...s.question, remainingMs: 0 } : null, pending, editingName, orderDraft, formError };
-  if (s.phase === 'question') delete keyObj.playerCount; // someone joining shouldn't wipe a half-typed answer
+  if (s.phase === 'question' || s.phase === 'standings') delete keyObj.playerCount; // someone joining shouldn't wipe a half-typed answer
   const key = JSON.stringify(keyObj);
   if (key === renderKey) return;
   renderKey = key;
@@ -242,6 +243,8 @@ function render() {
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, bar);
   if (s.mode === 'repartee' && s.rp) return renderRepartee(s, bar);
   skView = ''; rpView = '';
+  if (s.phase === 'standings') return renderStandingsPhone(s, bar);
+  stPhoneKey = '';
 
   if (s.phase === 'lobby') {
     app.innerHTML = `${bar}

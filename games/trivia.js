@@ -9,7 +9,7 @@ const qKey = x => [x.q, x.quote || '', x.items ? x.items.map(i => i[0]).join('/'
 const isSpecial = x => x.type !== 'choice' || Boolean(x.quote); // number, order, and quote questions
 
 export function createTrivia(ctx) {
-  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish } = ctx;
+  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish, showStandings } = ctx;
 
   // The question bank for the current edition (classic or Christmas).
   const BANKS = { classic: CLASSIC, general: GENERAL, christmas: CHRISTMAS };
@@ -262,7 +262,12 @@ export function createTrivia(ctx) {
       startQuestion();
     },
     advance() { reveal(); }, // host pressed Space while a question is open
-    next() { if (game.phase === 'reveal') startQuestion(); },
+    // After each answer, a quick look at the standings; after the last, straight to the final page.
+    next() {
+      if (game.phase !== 'reveal') return;
+      if (t.index + 1 >= t.deck.length) return finish();
+      showStandings({ after: 'question', no: t.index + 1, total: t.deck.length, seconds: 6, then: startQuestion });
+    },
     stop() { clearTimeout(t.timer); t.deck = []; t.index = -1; t.current = null; },
     onPlayersChanged() { maybeRevealEarly(); },
 

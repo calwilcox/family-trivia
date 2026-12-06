@@ -98,11 +98,4 @@ function renderRepartee(s, bar) {
     }
     return;
   }
-
-  // scores between rounds
-  app.innerHTML = `${bar}<div class="center">
-    <p class="lede">After ${title}, you're in</p>
-    <div class="big">${ordinal(s.me.rank)}</div>
-    <p class="muted sc">${s.me.score.toLocaleString()} points</p>
-    <p class="lede">${rp.round === 1 ? 'Next: Round II, where points double.' : 'Next: The Last Word. Everyone answers the same prompt.'}</p></div>`;
 }

@@ -48,7 +48,7 @@ export function judge(guess, word) {
 const round10 = n => Math.round(n / 10) * 10;
 
 export function createSketch(ctx) {
-  const { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish } = ctx;
+  const { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings } = ctx;
 
   const words = () => (game.theme === 'christmas' ? CHRISTMAS_WORDS : CLASSIC_WORDS); // this edition's word bank
   const s = {
@@ -295,7 +295,12 @@ export function createSketch(ctx) {
     },
     advance() { endTurn(); }, // host ended the drawing early
     skip() { if (game.phase === 'pick') startTurn(); }, // drawer isn't there: move on
-    next() { if (game.phase === 'reveal') startTurn(); },
+    // After each drawing, the standings; after the last, straight to the final page.
+    next() {
+      if (game.phase !== 'reveal') return;
+      if (!nextDrawer()) return finish();
+      showStandings({ after: 'turn', no: s.turnNo, total: totalTurns(), seconds: 9, then: startTurn });
+    },
     stop() { clearTimers(); s.turnNo = 0; s.drawerId = null; s.word = null; s.strokes = []; s.feed = []; },
     onPlayersChanged() { maybeEndEarly(); },
 

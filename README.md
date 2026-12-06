@@ -68,6 +68,8 @@ Tip: in the lobby, set **Seconds to answer** to 8 to move through questions quic
    - Three right in a row earns a ✦ by your name.
 5. At the end, **Another round** keeps the same players and uses questions nobody has played yet.
 
+**Standings between turns.** After each trivia question, each Sketchbook drawing, and each of the first two Repartee rounds, the TV shows the standings. The board starts in the old order, shows each player's points, then re-sorts while the scores count up, with ▲/▼ for anyone who moved. Each phone shows that player's place, how far they moved, and who is just ahead or behind. Trivia standings move on after 6 seconds and Sketchbook after 9; Repartee waits for the host. Space skips ahead. After the last question, drawing or round, the game goes straight to the podium.
+
 Other details:
 
 - People can join partway through.

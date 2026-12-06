@@ -58,8 +58,8 @@ function markUsed(key) {
   fs.writeFileSync(PLAYED_FILE, JSON.stringify([...played], null, 1));
 }
 
-// phase: lobby | final, or the current game's own phases
-// (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result | scores)
+// phase: lobby | standings | final, or the current game's own phases
+// (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result)
 // theme: 'classic' (Family), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
 const game = { mode: 'trivia', phase: 'lobby', theme: 'classic' };
 
@@ -87,20 +87,124 @@ function connectedPlayerIds() {
   return ids;
 }
 
+// ── Standings: a beat between questions, turns and rounds ────
+// Every game calls showStandings() when a stretch of scoring ends. The screen compares the
+// board with the last time it was shown: who gained what, and who moved up or down.
+const standings = {
+  prev: new Map(), // id -> { score, rank } when standings were last shown (or the game began)
+  shown: 0, // times shown this game; the first has no earlier order to compare with
+  info: null, // { after: 'question' | 'turn' | 'round', no, total, final? }
+  seconds: 0, // 0: wait for the host
+  until: 0,
+  then: null,
+  timer: null,
+};
+
+function snapshotStandings() {
+  standings.prev = new Map([...players.values()].map(p => [p.id, { score: p.score, rank: rankOf(p.id) }]));
+}
+
+function resetStandings() {
+  clearTimeout(standings.timer);
+  standings.then = null;
+  standings.shown = 0;
+  snapshotStandings();
+}
+
+function showStandings({ seconds = 0, then, ...info }) {
+  clearTimeout(standings.timer);
+  standings.info = info;
+  standings.seconds = seconds;
+  standings.until = Date.now() + seconds * 1000;
+  standings.then = then;
+  game.phase = 'standings';
+  if (seconds) standings.timer = setTimeout(leaveStandings, seconds * 1000);
+  broadcast();
+}
+
+function leaveStandings() {
+  if (game.phase !== 'standings') return;
+  clearTimeout(standings.timer);
+  standings.shown += 1;
+  snapshotStandings();
+  const then = standings.then;
+  standings.then = null;
+  then();
+}
+
+// No earlier order to compare with: the first standings of a game, or everyone was level last
+// time (say, nobody scored in Round I). Places "lost" from a tie for first would mislead.
+function noEarlierOrder() {
+  const scores = [...standings.prev.values()].map(v => v.score);
+  return standings.shown === 0 || scores.every(x => x === scores[0]);
+}
+
+// Everyone, best first, with what changed since standings were last shown.
+function standingsRows() {
+  const first = noEarlierOrder();
+  const before = id => standings.prev.get(id);
+  // The order last time; anyone who joined since starts at the bottom.
+  const prevOrder = [...players.values()]
+    .sort((a, b) => (before(b.id)?.score ?? -1) - (before(a.id)?.score ?? -1) || a.name.localeCompare(b.name))
+    .map(p => p.id);
+  return ranked().map(p => {
+    const pv = before(p.id);
+    const rank = rankOf(p.id);
+    return {
+      id: p.id, name: p.name, score: p.score, rank,
+      prevScore: pv ? pv.score : 0,
+      gain: p.score - (pv ? pv.score : 0),
+      prevRank: pv && !first ? pv.rank : null,
+      move: pv && !first ? pv.rank - rank : null, // positive: climbed
+      from: prevOrder.indexOf(p.id),
+    };
+  });
+}
+
+function standingsView() {
+  return {
+    ...standings.info,
+    first: noEarlierOrder(),
+    seconds: standings.seconds,
+    remainingMs: Math.max(0, standings.until - Date.now()),
+    rows: standingsRows(),
+  };
+}
+
+// One player's view: their place, how it changed, and who's just ahead and behind.
+function myStanding(id) {
+  const rows = standingsRows();
+  const i = rows.findIndex(r => r.id === id);
+  if (i < 0) return null;
+  const me = rows[i];
+  const above = rows.slice(0, i).reverse().find(r => r.score > me.score);
+  const second = rows.find(r => r.id !== id);
+  return {
+    ...standings.info,
+    first: noEarlierOrder(),
+    rank: me.rank, prevRank: me.prevRank, move: me.move, gain: me.gain, score: me.score, of: rows.length,
+    chase: above ? { name: above.name, gap: above.score - me.score } : null,
+    leadBy: me.rank === 1 && second && second.score < me.score ? me.score - second.score : null,
+    near: rows.slice(Math.max(0, i - 1), i + 2).map(r => ({ name: r.name, score: r.score, rank: r.rank, me: r.id === id })),
+  };
+}
+
 function finish() {
   mode().stop();
+  clearTimeout(standings.timer);
   game.phase = 'final';
   broadcast();
 }
 
 function toLobby() {
   mode().stop();
+  clearTimeout(standings.timer);
   game.phase = 'lobby';
   for (const p of players.values()) { p.score = 0; p.streak = 0; p.lastGain = 0; }
   broadcast();
 }
 
-const ctx = { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish };
+const ctx = { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings };
 const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), repartee: createRepartee(ctx) };
 const mode = () => MODES[game.mode];
 
@@ -138,6 +242,7 @@ function hostView() {
     joinUrl: JOIN_URL,
     qr: JOIN_QR,
     ...m.hostView(),
+    ...(game.phase === 'standings' ? { standings: standingsView() } : {}),
     players: ranked().map(p => ({
       id: p.id, name: p.name, score: p.score, online: online.has(p.id), bot: Boolean(p.bot), rank: rankOf(p.id),
       ...m.playerExtras(p),
@@ -155,6 +260,7 @@ function playerView(id) {
     me: { name: me.name, score: me.score, rank: rankOf(id), streak: me.streak || 0 },
     ...mode().playerView(me),
   };
+  if (game.phase === 'standings') view.standing = myStanding(id);
   if (game.phase === 'final') view.podium = ranked().slice(0, 3).map(p => ({ name: p.name, score: p.score }));
   return view;
 }
@@ -297,11 +403,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (action === 'start' && game.phase === 'lobby') {
       for (const pl of players.values()) { pl.score = 0; pl.streak = 0; pl.lastGain = 0; }
+      resetStandings();
       mode().start();
       return ok();
     }
     if (action === 'reveal') { mode().advance(); return ok(); }
-    if (action === 'next') { mode().next(); return ok(); }
+    if (action === 'next') { if (game.phase === 'standings') leaveStandings(); else mode().next(); return ok(); }
     if (action === 'skip' && mode().skip) { mode().skip(); return ok(); }
     if (action === 'end') { finish(); return ok(); }
     if (action === 'lobby') { toLobby(); return ok(); }

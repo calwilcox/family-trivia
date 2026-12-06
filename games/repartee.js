@@ -15,7 +15,7 @@ const MAX_LEN = 80;
 const promptKey = p => 'prompt:' + p;
 
 export function createRepartee(ctx) {
-  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish } = ctx;
+  const { game, players, used, markUsed, broadcast, connectedPlayerIds, shuffle, finish, showStandings } = ctx;
 
   // The General edition uses the classic prompts, less the ones about family.
   const GENERAL_PROMPTS = CLASSIC_PROMPTS.filter(p => !/family|grandpa|grandma|\bdad\b|dad's|\bmom\b|mom's|\bkids\b/i.test(p));
@@ -198,8 +198,8 @@ export function createRepartee(ctx) {
   function roundOver() {
     clearTimers();
     for (const p of players.values()) p.lastGain = 0;
-    game.phase = 'scores'; // the host continues to the next round
-    broadcast();
+    // Standings between rounds; the host continues when the room is ready.
+    showStandings({ after: 'round', no: r.round, total: 3, then: nextRound });
   }
 
   // ── Test-mode bots ──
@@ -234,7 +234,7 @@ export function createRepartee(ctx) {
   // ── Views ──
   function stage(forId) {
     const base = { round: r.round, final: isFinal(), seconds: r.limit / 1000, remainingMs: Math.max(0, r.deadline - Date.now()) };
-    if (game.phase === 'write' || game.phase === 'scores') return base;
+    if (game.phase === 'write') return base;
     const reveal = game.phase === 'result';
     const v = voters();
     if (isFinal()) {
@@ -260,7 +260,7 @@ export function createRepartee(ctx) {
     };
   }
 
-  const active = () => ['write', 'vote', 'result', 'scores'].includes(game.phase);
+  const active = () => ['write', 'vote', 'result'].includes(game.phase);
 
   return {
     id: 'repartee',
@@ -275,10 +275,7 @@ export function createRepartee(ctx) {
       if (game.phase === 'write') endWrite();
       else if (game.phase === 'vote') showResult();
     },
-    next() {
-      if (game.phase === 'result') afterResult();
-      else if (game.phase === 'scores') nextRound();
-    },
+    next() { if (game.phase === 'result') afterResult(); },
     stop() { clearTimers(); r.round = 0; r.matchups = []; r.final = null; },
     onPlayersChanged() {},
 

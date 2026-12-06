@@ -121,3 +121,59 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 body.xmas { --evergreen: #1b5e3f; --gold: #c9962b; }
 body.xmas .colorbar { background: linear-gradient(90deg, var(--crimson) 0 25%, var(--evergreen) 25% 50%, var(--gold) 50% 75%, var(--evergreen) 75% 100%); }
 .edition { color: var(--evergreen, var(--accent)); font-family: var(--serif); font-style: italic; font-weight: 600; font-variant-caps: normal; letter-spacing: 0; }
+
+/* Standings between questions, drawings and rounds (standings.js) */
+.st { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 1200px; margin: 1.2vw auto 0; }
+.st-head { text-align: center; margin-bottom: 1.6vw; }
+.st-title { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4.2vw, 88px); line-height: 1; margin: 0; animation: fade-up .5s ease-out both; }
+.st-sub { font-style: italic; color: var(--ink-2); font-size: clamp(18px, 1.8vw, 34px); margin: .5vw 0 0; animation: fade-up .5s .15s ease-out both; }
+.st-list { position: relative; flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; --h: 60px; }
+.st-row {
+  position: absolute; left: 0; right: 0; top: 0; height: var(--h);
+  display: flex; align-items: center; gap: .55em; padding: 0 .7em; border-radius: 3px;
+  font-size: min(calc(var(--h) * .5), 3vw);
+  transform: translateY(calc(var(--h) * var(--at)));
+  transition: transform .95s cubic-bezier(.22, .9, .25, 1), background .6s ease;
+  animation: ink-in .45s ease-out both;
+}
+.st-row .leader { flex: 1; min-width: 1em; align-self: center; border-bottom: 2px dotted var(--rule); }
+.st-rk { font-family: var(--display); font-weight: 700; width: 1.5em; color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
+.st-nm { font-family: var(--serif); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14ch; }
+.st-move { font-size: .62em; min-width: 2.6em; opacity: 0; transform: translateY(.3em); transition: opacity .4s .5s, transform .4s .5s; }
+.st-move.show { opacity: 1; transform: none; }
+.st-move.up { color: var(--emerald); }
+.st-move.down { color: var(--crimson); }
+.st-move.same { color: var(--muted); }
+.st-gain { font-style: italic; font-weight: 600; color: var(--emerald); font-size: .78em; min-width: 4ch; text-align: right; opacity: 0; transform: translateX(-.5em); transition: opacity .35s, transform .35s; }
+.st-gain.zero { color: var(--rule); }
+.st-row.gained .st-gain { opacity: 1; transform: none; }
+.st-sc { font-weight: 700; min-width: 5.2ch; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.st-row.lead { background: #fdf3dc; }
+.st-row.lead .st-rk { color: #b7810c; }
+.st-row.climb { z-index: 2; animation: st-climb 1.6s ease-out both; }
+.st-row.fall { animation: st-fall 1.6s ease-out both; }
+.st-row.lead.climb { animation: none; }
+@keyframes st-climb { 0%, 100% { background: transparent; } 25% { background: #e2f2ea; } }
+@keyframes st-fall { 0%, 100% { background: transparent; } 25% { background: #f8e6e8; } }
+.st + .next-row, .st .next-row { margin-top: auto; }
+
+.st-phone { gap: 10px; }
+.st-place { font-size: 92px; }
+.st-place.flip { animation: st-pop .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+.st-place.flip.up { color: var(--emerald); }
+.st-place.flip.down { color: var(--crimson); }
+@keyframes st-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.st-of { margin-top: -8px; }
+.st-pill { padding: 4px 14px; border-radius: 99px; font-weight: 700; font-size: 18px; animation: fade-up .45s .9s ease-out both; }
+.st-pill.up { background: #e2f2ea; color: var(--emerald); }
+.st-pill.down { background: #f8e6e8; color: var(--crimson); }
+.st-pill.same { background: var(--paper-2); color: var(--muted); }
+.st-pos { color: var(--emerald); }
+.st-where { margin: 0; }
+.st-where strong { font-style: normal; color: var(--ink); }
+.st-near { width: 100%; max-width: 320px; font-size: 20px; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.st-near li { padding: 3px 8px; border-radius: 3px; }
+.st-near li.me { background: var(--paper-2); box-shadow: inset 3px 0 0 var(--accent); }
+.st-near .rk { font-family: var(--display); font-weight: 700; width: 1.5em; color: var(--muted); }
+.st-near .nm { font-family: var(--serif); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .st-row { transition: none; animation: none; } }

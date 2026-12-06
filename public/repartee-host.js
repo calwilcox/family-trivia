@@ -3,7 +3,6 @@
 
 const RP_LETTER = i => String.fromCharCode(65 + i);
 const rpPrompt = p => esc(p).replace(/_{3,}/g, '<span class="rp-blank"></span>');
-const rpRoundName = rp => (rp.final ? 'The Last Word' : `Round ${roman(rp.round)}`);
 
 function reparteeSettings(s) {
   return `
@@ -64,18 +63,6 @@ function rpCards(rp, reveal) {
   }).join('')}</div>`;
 }
 
-function rpStandings(s, title) {
-  return `<div class="board">
-    <h2 class="section-head sc">${title}</h2>
-    <ol class="toc">${s.players.map((p, i) => `
-      <li class="${p.rank === 1 ? 'first' : p.rank === 2 ? 'r2' : p.rank === 3 ? 'r3' : ''}" style="animation-delay:${i * 45}ms">
-        <span class="rk">${p.rank}</span><span class="nm">${esc(p.name)}</span><span class="leader"></span>
-        <span class="sc">${p.score.toLocaleString()}</span>
-      </li>`).join('')}
-    </ol>
-  </div>`;
-}
-
 let rpVoted = 0;
 function renderRepartee(s, main) {
   const rp = s.rp;
@@ -120,16 +107,4 @@ function renderRepartee(s, main) {
     if (reveal) sfx.reveal();
     return;
   }
-
-  // scores, between rounds
-  const nextName = rp.round === 1 ? 'Round II: double points' : 'The Last Word';
-  main.innerHTML = `${rpMeta(rp, false)}
-    <section class="rp-scores">
-      ${rpStandings(s, `Standings after ${rpRoundName(rp)}`)}
-      <div class="next-row">
-        <span class="hint">Space or → to continue</span>
-        <button class="btn accent" id="next">${nextName}</button>
-      </div>
-    </section>`;
-  $('#next').onclick = () => act('next');
 }

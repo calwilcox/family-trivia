@@ -212,7 +212,6 @@
   .rp-bar { height: 6px; background: rgba(0,0,0,.08); border-radius: 3px; overflow: hidden; }
   .rp-bar span { display: block; height: 100%; background: currentColor; opacity: .7; transition: width .8s ease-out; }
   .rp-card.dim { opacity: .55; }
-  .rp-scores { flex: 1; display: flex; flex-direction: column; min-height: 0; max-width: 1100px; width: 100%; margin: 1.4vw auto 0; }
 </style>
 </head>
 <body>
@@ -233,6 +232,7 @@
 <script src="/sketch-canvas.js"></script>
 <script src="/sketch-host.js"></script>
 <script src="/repartee-host.js"></script>
+<script src="/standings.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -290,7 +290,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   if (state.phase === 'lobby' && $('#start') && !$('#start').disabled) act('start');
   else if (state.phase === 'question' || state.phase === 'draw' || state.phase === 'vote') act('reveal');
-  else if (['reveal', 'result', 'scores'].includes(state.phase)) act('next');
+  else if (['reveal', 'result', 'standings'].includes(state.phase)) act('next');
 });
 
 // ── Live connection ──
@@ -298,9 +298,9 @@ const es = new EventSource(`/events?role=host${key ? `&key=${encodeURIComponent(
 es.onmessage = e => onState(JSON.parse(e.data));
 es.addEventListener('draw', e => sketchOnDraw(JSON.parse(e.data)));
 
-// The question or drawing turn that's on the clock, if any.
+// The question, drawing turn or standings that's on the clock, if any.
 const timed = s => (s.phase === 'question' ? s.question : (s.phase === 'pick' || s.phase === 'draw') ? s.turn
-  : (s.phase === 'write' || s.phase === 'vote') ? s.rp : null);
+  : (s.phase === 'write' || s.phase === 'vote') ? s.rp : (s.phase === 'standings' && s.standings.seconds) ? s.standings : null);
 
 // The General and Christmas editions' blurbs, laid over MODE_TEXT.
 const GENERAL_TEXT = {
@@ -345,6 +345,7 @@ function render() {
   document.body.classList.toggle('xmas', xmas);
   $('#mastTitle').innerHTML = `${brand(s)} <em>${MODE_TEXT[s.mode].title}</em>${xmas ? ' <span class="edition">at Christmas</span>' : ''}`;
   const main = $('#main');
+  if (s.phase === 'standings') return renderStandings(s, main);
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, main);
   if (s.mode === 'repartee' && s.rp) return renderRepartee(s, main);
   const viewKey = s.phase + ':' + (s.question ? s.question.index : '');
@@ -594,7 +595,7 @@ function frame() {
     if (fill) { fill.style.transform = `scaleX(${left / total})`; fill.classList.toggle('low', left < 5000); }
     const sec = Math.ceil(left / 1000);
     if (secs) secs.textContent = sec;
-    if (sec !== lastSec && sec <= 5 && sec > 0) sfx.tick();
+    if (sec !== lastSec && sec <= 5 && sec > 0 && state.phase !== 'standings') sfx.tick();
     lastSec = sec;
   }
   requestAnimationFrame(frame);
