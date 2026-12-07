@@ -13,6 +13,7 @@ import QRCode from 'qrcode';
 import { createTrivia } from './games/trivia.js';
 import { createSketch } from './games/sketch.js';
 import { createRepartee } from './games/repartee.js';
+import config from './config.js';
 
 const PORT = Number(process.env.PORT) || 3030;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -60,7 +61,7 @@ function markUsed(key) {
 
 // phase: lobby | standings | final, or the current game's own phases
 // (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result)
-// theme: 'classic' (Whitney), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
+// theme: 'classic' (named in config.js), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
 const game = { mode: 'trivia', phase: 'lobby', theme: 'classic' };
 
 // ── The game clock: every timer and countdown runs on it, so Pause can stop them all ──
@@ -258,6 +259,7 @@ function hostView() {
     role: 'host',
     mode: game.mode,
     theme: game.theme,
+    editionName: config.editionName || 'Family',
     modes: Object.values(MODES).map(x => ({ id: x.id, title: x.title })),
     phase: game.phase,
     paused: clock.paused,
@@ -473,6 +475,6 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Test mode (TV + phones on one screen): http://localhost:${PORT}/test\n`);
   if (TEST_MODE) {
     addBots(5);
-    import('node:child_process').then(({ exec }) => exec(`open http://localhost:${PORT}/test`));
+    import('node:child_process').then(({ exec }) => exec(`${process.platform === 'win32' ? 'start ""' : process.platform === 'darwin' ? 'open' : 'xdg-open'} http://localhost:${PORT}/test`));
   }
 });

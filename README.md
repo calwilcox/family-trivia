@@ -6,7 +6,7 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
 - **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
 
-Under the chosen game, choose an **edition**: **Whitney**, **General** or **❄ Christmas**. [More below.](#general-edition)
+Under the chosen game, choose an **edition**: your family's own (named in `config.js`; *Whitney* here), **General** or **❄ Christmas**. [More below.](#general-edition)
 
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
@@ -24,6 +24,8 @@ Four kinds of question, mixed together (about a third of each game is one of the
 The look is editorial and literary: Garamond type on white, with deliberate pops of color. Each category has its own jewel tone, answers have colored letter tiles, and the lobby is a crimson title page. Questions are numbered in roman numerals, and the standings are set like a table of contents.
 
 ## Run it
+
+Sharing this with friends? Point them to [SETUP.md](SETUP.md): Claude does the setup for them, and `CLAUDE.md` tells it how to run and customize the game.
 
 ```bash
 npm install
@@ -125,11 +127,11 @@ Prompts never repeat. Like questions and words, prompts used in a real game are 
 
 ## General edition
 
-Switch the lobby's edition to **General** for a crowd that isn't your family, such as high school or college friends. The title reads *Game Night Trivia* (or Sketchbook, Repartee); the Whitney edition shows just the game's name.
+Switch the lobby's edition to **General** for a crowd that isn't your family, such as high school or college friends. The title reads *Game Night Trivia* (or Sketchbook, Repartee); the main edition shows just the game's name.
 
 - **Trivia:** 119 questions in seven categories: Music, Movies & TV, Games & Tech, Science, Sports, Geography, and History. They're pitched at high school and college-age players and use the same four kinds of question as the other banks. A weighted round has 5 each of music and movies & TV, 4 each of games & tech and science, and 3 each of the rest. The bank is in `questions-general.js`.
-- **Sketchbook:** uses the Whitney words, which were already general.
-- **Repartee:** uses the Whitney prompts, less the ones about family (parents, grandparents, kids).
+- **Sketchbook:** uses the main edition's words, which were already general.
+- **Repartee:** uses the main edition's prompts, less the ones about family (parents, grandparents, kids).
 
 ## Christmas edition
 

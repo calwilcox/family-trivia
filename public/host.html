@@ -372,7 +372,7 @@ const XMAS_TEXT = {
 };
 
 // The General edition isn't a family night: it reads "Game Night".
-const brand = s => (s.theme === 'general' ? 'Game Night' : ''); // the Whitney edition shows just the game's name
+const brand = s => (s.theme === 'general' ? 'Game Night' : ''); // the main edition shows just the game's name
 
 // Names and blurbs for each game, on the masthead and the lobby's title page.
 const MODE_TEXT = {
@@ -441,12 +441,12 @@ function render() {
 
 // The game picker: each game in a list, and under the chosen one its editions. The editions
 // fold shut under the old game and open under the new one, so the list is never redrawn.
-const EDITIONS = [['classic', 'Whitney'], ['general', 'General'], ['christmas', '❄ Christmas']];
+const editions = s => [['classic', esc(s.editionName || 'Family')], ['general', 'General'], ['christmas', '❄ Christmas']]; // the first is named in config.js
 function gamePicker(s) {
   return `<ul class="games" title="Pick a game, then an edition: its questions, words and prompts">${s.modes.map(m => `
     <li class="game ${m.id === s.mode ? 'open' : ''}" data-game="${m.id}">
       <button class="game-name" data-mode="${m.id}">${esc(m.title)}</button>
-      <div class="eds"><div class="eds-in">${EDITIONS.map(([id, name]) =>
+      <div class="eds"><div class="eds-in">${editions(s).map(([id, name]) =>
         `<button class="ed ${s.theme === id ? 'on' : ''}" data-ed="${id}">${name}</button>`).join('')}</div></div>
     </li>`).join('')}</ul>`;
 }
