@@ -33,7 +33,7 @@ npm start
 The terminal prints three addresses:
 
 - **TV / host screen:** `http://localhost:3030/host`. Open this on the laptop and mirror or cast it to the TV.
-- **Phones join at:** `http://<your-mac's-ip>:3030`. The lobby shows a QR code, so people just scan it.
+- **Phones join at:** `http://<your-mac's-ip>:3030`. The lobby shows a QR code, so people just scan it. The lobby keeps to the essentials: the QR code, who has joined, the game and edition pickers, and **Begin**. The game's settings (categories, timers, turns) are under **Options**.
 - **Host from another device:** a `/host?key=…` link, if the host screen runs somewhere other than the Mac running the server.
 
 Phones must be on the **same Wi-Fi** as the Mac. The first time you run it, macOS may ask whether to allow incoming connections for `node`. Click **Allow**.

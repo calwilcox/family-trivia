@@ -24,20 +24,25 @@
   /* Lobby: a title page */
   .lobby { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 3.4vw; min-height: 0; }
   .vrule { background: var(--rule); }
-  .titlepage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.1vw; background: var(--crimson); color: #fff; border-radius: 4px; padding: 2vw; box-shadow: 0 24px 48px -30px rgba(179, 38, 58, .8); }
+  .titlepage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2vw; background: var(--crimson); color: #fff; border-radius: 4px; padding: 2vw; box-shadow: 0 24px 48px -30px rgba(179, 38, 58, .8); }
   .titlepage .kicker { color: rgba(255, 255, 255, .85); font-size: clamp(15px, 1.3vw, 23px); }
   .titlepage h1 { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 5.6vw, 110px); line-height: .92; margin: 0; }
   .titlepage h1 em { font-weight: 500; color: var(--saffron); }
   .titlepage .sub { font-style: italic; color: rgba(255, 255, 255, .92); font-size: clamp(17px, 1.65vw, 30px); font-weight: 500; max-width: 26ch; line-height: 1.35; margin: 0; }
   .titlepage .ornament { color: var(--saffron); }
   .qr-frame { padding: 10px; background: #fff; border-radius: 3px; margin-top: .6vw; box-shadow: 0 0 0 1px rgba(255, 255, 255, .4), 0 0 0 7px var(--crimson), 0 0 0 8px rgba(255, 255, 255, .55); }
-  .qr-frame .qr { width: min(17vw, 28vh); aspect-ratio: 1; }
+  .qr-frame .qr { width: min(21vw, 38vh); aspect-ratio: 1; }
   .qr svg { width: 100%; height: 100%; display: block; }
   .join-caption { font-size: clamp(16px, 1.4vw, 25px); margin-top: .4vw; }
   .join-caption .sc { color: rgba(255, 255, 255, .75); }
   .join-caption .url { font-style: italic; font-size: 1.25em; color: #fff; }
 
-  .side { display: flex; flex-direction: column; gap: 1.6vw; min-height: 0; justify-content: center; }
+  .side { display: flex; flex-direction: column; gap: 1.8vw; min-height: 0; }
+  .side .players { flex: 1; min-height: 0; overflow: hidden; }
+  .side .opts { display: none; padding-top: 1.2vw; border-top: 1px solid var(--rule); }
+  .side.open .opts { display: grid; }
+  .start-btns { display: flex; align-items: center; gap: 1.6vw; }
+  .start-btns .textbtn { font-size: clamp(15px, 1.3vw, 24px); color: var(--ink-2); }
   .section-head { display: flex; align-items: baseline; gap: .8em; font-size: clamp(16px, 1.45vw, 26px); color: var(--ink-2); margin: 0 0 .9vw; }
   .section-head::after { content: ''; flex: 1; border-top: 1px solid var(--rule); transform: translateY(-.3em); }
   .section-head .count { color: var(--accent); font-style: italic; font-variant-caps: normal; letter-spacing: 0; font-weight: 500; }
@@ -55,7 +60,7 @@
   .cat .n { font-variant-caps: normal; letter-spacing: 0; font-style: italic; font-weight: 400; opacity: .7; margin-left: .2em; }
   .row { display: flex; gap: 2vw; align-items: center; flex-wrap: wrap; color: var(--ink-2); }
   select { font: inherit; font-style: italic; background: transparent; color: var(--ink); border: 0; border-bottom: 1px solid var(--ink); padding: .1em .2em; margin-left: .3em; border-radius: 0; }
-  .start-row { display: flex; align-items: center; justify-content: space-between; gap: 1vw; padding-top: .4vw; }
+  .start-row { display: flex; align-items: center; justify-content: space-between; gap: 1vw; padding-top: 1vw; border-top: 1px solid var(--rule); }
   .start-row .btn { font-size: clamp(20px, 1.9vw, 36px); }
 
   /* Question */
@@ -407,6 +412,8 @@ function render() {
   wire(s);
 }
 
+// The lobby keeps the game's options folded away until the host asks for them.
+let lobbyOpts = false;
 function lobby(s, settings) {
   const xmas = s.theme === 'christmas';
   const text = { ...MODE_TEXT[s.mode], ...(xmas ? XMAS_TEXT[s.mode] : s.theme === 'general' ? GENERAL_TEXT[s.mode] : {}) };
@@ -415,33 +422,35 @@ function lobby(s, settings) {
     `<i style="left:${(i * 37) % 100}%;font-size:${10 + (i * 7) % 14}px;animation-duration:${9 + (i * 5) % 9}s;animation-delay:-${(i * 3) % 11}s">❄</i>`).join('')}</div>` : '';
   const cast = s.players.length
     ? `<div class="cast ${s.players.length > 12 ? 'many' : ''}">${s.players.map((p, i) => `<button class="${p.online ? '' : 'off'} ${p.bot ? 'bot' : ''}" data-kick="${esc(p.id)}" title="Click to remove" style="animation-delay:${i * 30}ms">${esc(p.name)}</button>`).join('')}</div>`
-    : `<div class="empty">The stage is empty. Scan the code to take your seat.</div>`;
+    : `<div class="empty">Nobody yet. Scan the code to join.</div>`;
+  const g = settings; // { opts, summary, ready } from the game's settings
   return `
   <section class="lobby">
     <div class="titlepage">
       ${snow}
-      <div class="kicker sc">${text.kicker}</div>
       <h1>${brand(s) ? brand(s) + '<br>' : ''}<em>${text.title}</em></h1>
-      <p class="sub">${text.sub}</p>
-      <div class="ornament">${xmas ? '❄' : '❦'}</div>
       <div class="qr-frame"><div class="qr">${s.qr}</div></div>
-      <div class="join-caption"><span class="sc">Scan to take your seat</span><br><span class="url">${esc(plain(s.joinUrl))}</span></div>
+      <div class="join-caption"><span class="sc">Scan to join</span><br><span class="url">${esc(plain(s.joinUrl))}</span></div>
     </div>
-    <div class="side">
-      <div>
-        <h2 class="section-head sc">Dramatis Personae <span class="count">${s.players.length ? roman(s.players.length) : ''}</span></h2>
+    <div class="side ${lobbyOpts ? 'open' : ''}">
+      <div class="setting-row">
+        <div class="modes">${s.modes.map(m => `<button class="mode ${m.id === s.mode ? 'on' : ''}" data-mode="${m.id}">${esc(m.title)}</button>`).join('')}</div>
+        <div class="modes ed" title="Whitney, General or Christmas questions, words and prompts, for every game">
+          ${[['classic', 'Whitney'], ['general', 'General'], ['christmas', '❄ Christmas']].map(([id, name]) =>
+            `<button class="mode ${s.theme === id ? 'on' : ''}" data-ed="${id}">${name}</button>`).join('')}
+        </div>
+      </div>
+      <div class="players">
+        <h2 class="section-head sc">Players <span class="count">${s.players.length || ''}</span></h2>
         ${cast}
       </div>
-      <div class="settings">
-        <h2 class="section-head sc">Contents</h2>
-        <div class="setting-row">
-          <div class="modes">${s.modes.map(m => `<button class="mode ${m.id === s.mode ? 'on' : ''}" data-mode="${m.id}">${esc(m.title)}</button>`).join('')}</div>
-          <div class="modes ed" title="Whitney, General or Christmas questions, words and prompts, for every game">
-            ${[['classic', 'Whitney'], ['general', 'General'], ['christmas', '❄ Christmas']].map(([id, name]) =>
-              `<button class="mode ${s.theme === id ? 'on' : ''}" data-ed="${id}">${name}</button>`).join('')}
-          </div>
-        </div>
-        ${settings}
+      <div class="settings opts">${g.opts}</div>
+      <div class="start-row">
+        <span class="it muted">${g.summary}</span>
+        <span class="start-btns">
+          <button class="textbtn" id="optsBtn">${lobbyOpts ? 'Hide options' : 'Options'}</button>
+          <button class="btn accent" id="start" ${g.ready ? '' : 'disabled'}>Begin</button>
+        </span>
       </div>
     </div>
   </section>`;
@@ -450,7 +459,10 @@ function lobby(s, settings) {
 function triviaSettings(s) {
   const st = s.settings;
   const r = s.round;
-  return `
+  return {
+    ready: s.players.length > 0,
+    summary: `${r.total} questions, about ${r.minutes} minutes`,
+    opts: `
         <div class="cats">
           ${s.categories.map(c => `<button class="cat ${st.categories.includes(c) ? 'on' : ''}" data-cat="${esc(c)}" style="--cat:${catColor(c)}">${esc(c)}<span class="n">${s.available[c]}</span></button>`).join('')}
         </div>
@@ -463,10 +475,8 @@ function triviaSettings(s) {
           </label>
           <button class="cat ${st.weighted ? 'on' : ''}" id="weighted" style="--cat:${catColor('Literature')}" title="More literature, film, and pop culture; fewer of the rest">Weighted mix</button>
         </div>
-        <div class="start-row">
-          <span class="it muted">${r.total} questions (${Object.entries(r.counts).map(([c, n]) => `${n} ${c.toLowerCase()}`).join(', ')}); about ${r.minutes} minutes</span>
-          <button class="btn accent" id="start" ${s.players.length ? '' : 'disabled'}>Begin</button>
-        </div>`;
+        <div class="it muted">${Object.entries(r.counts).map(([c, n]) => `${n} ${c.toLowerCase()}`).join(', ')}</div>`,
+  };
 }
 
 function optionCards(q, counts) {
@@ -595,6 +605,11 @@ function final(s) {
 function wire(s) {
   const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
   on('#start', () => act('start'));
+  on('#optsBtn', () => {
+    lobbyOpts = !lobbyOpts;
+    $('.lobby .side').classList.toggle('open', lobbyOpts);
+    $('#optsBtn').textContent = lobbyOpts ? 'Hide options' : 'Options';
+  });
   on('#next', () => act('next'));
   on('#again', () => act('lobby'));
   document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => act('mode', { mode: el.dataset.mode }));

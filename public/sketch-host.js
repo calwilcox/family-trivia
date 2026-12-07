@@ -9,7 +9,10 @@ let sk = { painter: null, turn: 0, seq: 0, gotCount: 0 };
 function sketchSettings(s) {
   const st = s.settings, left = s.wordsLeft;
   const humans = s.players.filter(p => !p.bot).length;
-  return `
+  return {
+    ready: humans > 0,
+    summary: humans ? `${s.plan.turns} ${s.plan.turns === 1 ? 'turn' : 'turns'}, about ${s.plan.minutes} minutes` : 'Someone needs to join on a phone to draw.',
+    opts: `
     <div class="row">
       <label>Turns each
         <select id="skTurns">${[1, 2, 3].map(v => `<option ${v === st.turns ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -19,11 +22,8 @@ function sketchSettings(s) {
       </label>
     </div>
     <div class="it muted">Words left: ${left.easy} easy, ${left.medium} medium, ${left.hard} hard.
-      The drawer picks one of three: harder words score more.</div>
-    <div class="start-row">
-      <span class="it muted">${humans ? `${s.plan.turns} ${s.plan.turns === 1 ? 'turn' : 'turns'}; about ${s.plan.minutes} minutes` : 'Simulated players guess but never draw. Someone needs to join on a phone.'}</span>
-      <button class="btn accent" id="start" ${humans ? '' : 'disabled'}>Begin</button>
-    </div>`;
+      The drawer picks one of three: harder words score more.</div>`,
+  };
 }
 
 function wireSketchSettings(s) {

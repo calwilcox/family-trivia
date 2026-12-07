@@ -5,18 +5,19 @@ const RP_LETTER = i => String.fromCharCode(65 + i);
 const rpPrompt = p => esc(p).replace(/_{3,}/g, '<span class="rp-blank"></span>');
 
 function reparteeSettings(s) {
-  return `
+  const ready = s.players.length >= 3;
+  return {
+    ready,
+    summary: ready ? `About ${s.plan.minutes} minutes` : 'Needs at least 3 players.',
+    opts: `
     <div class="row">
       <label>Seconds to write
         <select id="rpSecs">${[45, 60, 90].map(v => `<option ${v === s.settings.writeSeconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
       </label>
     </div>
     <div class="it muted">Two rounds of head-to-head answers (the second scores double), then The Last Word,
-      where everyone answers the same prompt. ${s.promptsLeft} prompts left.</div>
-    <div class="start-row">
-      <span class="it muted">${s.players.length >= 3 ? `About ${s.plan.minutes} minutes` : 'Needs at least 3 players.'}</span>
-      <button class="btn accent" id="start" ${s.players.length >= 3 ? '' : 'disabled'}>Begin</button>
-    </div>`;
+      where everyone answers the same prompt. ${s.promptsLeft} prompts left.</div>`,
+  };
 }
 function wireReparteeSettings(s) {
   const el = $('#rpSecs');
