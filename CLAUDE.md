@@ -64,6 +64,7 @@ order('History', 'Put these in order.', 'Earliest first', ['First', '1901'], ['S
 
 ## Don't
 
+- **Don't put the game on the internet** (a tunnel such as ngrok or Cloudflare Tunnel, port forwarding, or a cloud host) without adding a real password first. The server treats requests from the computer it runs on as the host, and through a tunnel every visitor looks like they come from that computer, so anyone with the link would get the host controls. It's built for one living room on one Wi-Fi. If the family wants to include relatives far away, explain this. They can share the TV screen on a video call so relatives can watch, but playing from a phone needs the same Wi-Fi.
 - Don't commit or share `played.json`. It's personal play history and is git-ignored.
 - Don't push to the original GitHub repository. If they want their own online copy, help them make their own (a fork, or a new repository).
 - Don't remove the TV screen's pause, skip or End game controls. Hosts rely on them.

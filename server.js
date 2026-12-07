@@ -19,8 +19,9 @@ const PORT = Number(process.env.PORT) || 3030;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const NOSLEEP = path.join(ROOT, 'node_modules', 'nosleep.js', 'dist', 'NoSleep.min.js'); // keeps phone screens awake
-const HOST_KEY = crypto.randomBytes(3).toString('hex');
+const HOST_KEY = crypto.randomBytes(6).toString('hex'); // 12 characters: too many to guess
 const TEST_MODE = process.argv.includes('--test');
+const MAX_PLAYERS = 30; // the screens are laid out for up to 20; this stops anyone flooding the lobby
 
 // ── Network address for phones ───────────────────────────────
 function lanAddress() {
@@ -331,7 +332,22 @@ function json(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// Addresses this server answers to. A request naming any other host (a website using a DNS
+// trick to reach the game from the host computer's browser) gets no host powers.
+const ME = os.hostname().toLowerCase().replace(/\.local$/, '');
+const OWN_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', ME, ME + '.local', lanAddress(), new URL(JOIN_URL).hostname]);
+const hostName = h => { try { return new URL(`http://${h}`).hostname; } catch { return ''; } };
+const ownHost = req => OWN_HOSTS.has(hostName(req.headers.host || ''));
+// A browser names the page that sent a request in its Origin header. Commands only count
+// from the game's own pages, so another website open on the same computer can't send them.
+function fromAnotherSite(req) {
+  const origin = req.headers.origin;
+  if (!origin) return false; // not sent by a web page (curl, the server's own tools)
+  try { return new URL(origin).host !== req.headers.host; } catch { return true; }
+}
+
 function isHost(req, url) {
+  if (!ownHost(req) || fromAnotherSite(req)) return false;
   const ip = req.socket.remoteAddress || '';
   const local = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
   return local || url.searchParams.get('key') === HOST_KEY || req.headers['x-host-key'] === HOST_KEY;
@@ -344,6 +360,7 @@ function cleanName(raw) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const p = url.pathname;
+  if (req.method === 'POST' && fromAnotherSite(req)) return json(res, 403, { error: 'Requests must come from the game' });
 
   // Pages
   if (req.method === 'GET' && (p === '/' || p === '/play')) return serveFile(res, 'play.html');
@@ -386,6 +403,7 @@ const server = http.createServer(async (req, res) => {
     const taken = [...players.values()].some(pl => pl.id !== id && pl.name.toLowerCase() === clean.toLowerCase());
     if (taken) return json(res, 409, { error: `"${clean}" is taken. Try another name.` });
     const existing = players.get(id);
+    if (!existing && players.size >= MAX_PLAYERS) return json(res, 409, { error: 'The game is full.' });
     if (existing) existing.name = clean;
     else players.set(id, { id, name: clean, score: 0, streak: 0 });
     broadcast();
