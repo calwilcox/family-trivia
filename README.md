@@ -6,7 +6,7 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
 - **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
 
-Next to the game picker, choose an **edition**: **Whitney**, **General** or **❄ Christmas**. [More below.](#general-edition)
+Under the chosen game, choose an **edition**: **Whitney**, **General** or **❄ Christmas**. [More below.](#general-edition)
 
 Categories: Literature, Film, Pop Culture, History, Geography, and Sports (basketball and football). There are 164 questions, aimed at a smart crowd: not trivial, not obscure. Literature runs from Dickens, Tolkien and Dostoevsky to Austen, the Brontës, Fitzgerald, Faulkner, Orwell and Hugo.
 
@@ -33,7 +33,7 @@ npm start
 The terminal prints three addresses:
 
 - **TV / host screen:** `http://localhost:3030/host`. Open this on the laptop and mirror or cast it to the TV.
-- **Phones join at:** `http://<your-mac's-ip>:3030`. The lobby shows a QR code, so people just scan it. The lobby keeps to the essentials: the QR code, who has joined, the game and edition pickers, and **Begin**. The game's settings (categories, timers, turns) are under **Options**.
+- **Phones join at:** `http://<your-mac's-ip>:3030`. The lobby shows a QR code, so people just scan it. The lobby keeps to the essentials: the QR code, who has joined, the list of games (the chosen one opens to show its editions), and **Begin**. The game's settings (categories, timers, turns) are under **Options**.
 - **Host from another device:** a `/host?key=…` link, if the host screen runs somewhere other than the Mac running the server.
 
 Phones must be on the **same Wi-Fi** as the Mac. The first time you run it, macOS may ask whether to allow incoming connections for `node`. Click **Allow**.

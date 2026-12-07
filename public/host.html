@@ -38,7 +38,7 @@
   .join-caption .url { font-style: italic; font-size: 1.25em; color: #fff; }
 
   .side { display: flex; flex-direction: column; gap: 1.8vw; min-height: 0; }
-  .side .players { flex: 1; min-height: 0; overflow: hidden; }
+  .side .players { min-height: 0; overflow: hidden; }
   .side .opts { display: none; padding-top: 1.2vw; border-top: 1px solid var(--rule); }
   .side.open .opts { display: grid; }
   .start-btns { display: flex; align-items: center; gap: 1.6vw; }
@@ -171,16 +171,30 @@
   .rest { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.6em; max-width: 70vw; font-size: clamp(16px, 1.45vw, 26px); color: var(--ink-2); font-weight: 600; }
   .rest b { font-family: var(--display); font-weight: 700; color: var(--muted); margin-right: .3em; }
 
-  /* Game picker in the lobby */
-  .modes { display: flex; gap: 0; border: 1px solid var(--ink); border-radius: 2px; width: max-content; }
-  .mode { padding: .35em 1.2em; font-variant-caps: all-small-caps; letter-spacing: .12em; font-weight: 700; color: var(--ink-2); }
-  .mode + .mode { border-left: 1px solid var(--ink); }
-  .mode.on { background: var(--ink); color: #fff; }
-  .modes.ed { border-color: var(--evergreen, var(--ink)); }
-  .modes.ed .mode + .mode { border-color: var(--evergreen, var(--ink)); }
-  .modes.ed .mode.on { background: var(--evergreen, var(--ink)); }
-  .setting-row { display: flex; align-items: center; gap: 1.2vw; flex-wrap: wrap; }
-  .setting-row .lbl { color: var(--ink-2); }
+  /* Game picker in the lobby: games in a list, the chosen one's editions folding open beneath it */
+  .lobby-top { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3vw; }
+  .games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4vw; }
+  .game-name { position: relative; text-align: left; padding: .05em 0 .05em .7em; font-family: var(--display); font-weight: 600; font-size: clamp(24px, 2.5vw, 48px); line-height: 1.15; color: var(--muted); transition: color .35s; }
+  .game-name::before { content: ''; position: absolute; left: 0; top: .22em; bottom: .22em; width: 3px; border-radius: 2px; background: var(--accent); transform: scaleY(0); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+  .game-name:hover { color: var(--ink-2); }
+  .game.open .game-name { color: var(--ink); }
+  .game.open .game-name::before { transform: scaleY(1); }
+  .eds { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+  .game.open .eds { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .5s cubic-bezier(.2, .8, .2, 1), opacity .45s .12s; }
+  .eds-in { overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; padding-left: 1.5em; }
+  .ed { position: relative; padding: .12em 0; font-style: italic; font-size: clamp(16px, 1.55vw, 29px); color: var(--ink-2); transform: translateX(-.6em); transition: transform .45s cubic-bezier(.2, .8, .2, 1), color .25s; }
+  .game.open .ed { transform: none; }
+  .game.open .ed:nth-child(2) { transition-delay: .05s; }
+  .game.open .ed:nth-child(3) { transition-delay: .1s; }
+  .ed:first-child { margin-top: .2em; }
+  .ed:last-child { margin-bottom: .5em; }
+  .ed:hover { color: var(--ink); }
+  .ed.on { color: var(--accent); font-weight: 700; }
+  .ed::before { content: ''; position: absolute; left: -.85em; top: 50%; width: .38em; height: .38em; margin-top: -.19em; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+  .ed.on::before { transform: scale(1); }
+  body.xmas .ed.on { color: var(--evergreen); }
+  body.xmas .ed::before { background: var(--evergreen); }
+  @media (prefers-reduced-motion: reduce) { .eds, .ed, .game-name::before, .ed::before { transition: none !important; } }
 
   /* Christmas edition */
   body.xmas .titlepage { background: var(--evergreen); box-shadow: 0 24px 48px -30px rgba(27, 94, 63, .9); position: relative; overflow: hidden; }
@@ -403,13 +417,43 @@ function render() {
     main.querySelector('.answered').replaceWith(tmp.querySelector('.answered'));
     return;
   }
+  const wasLobby = main.dataset.view === 'lobby:';
   main.dataset.view = viewKey;
   main.style.setProperty('--cat', s.question ? catColor(s.question.category) : 'var(--accent)');
-  if (s.phase === 'lobby') main.innerHTML = lobby(s, { trivia: triviaSettings, sketch: sketchSettings, repartee: reparteeSettings }[s.mode](s));
+  if (s.phase === 'lobby') {
+    const html = lobby(s, { trivia: triviaSettings, sketch: sketchSettings, repartee: reparteeSettings }[s.mode](s));
+    const picker = main.querySelector('.games');
+    if (picker && wasLobby) {
+      // Already in the lobby: swap in everything around the picker but leave the picker itself in
+      // place (moving it would cancel its animation), and just mark the new choice on it.
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      for (const sel of ['.titlepage', '.players', '.opts', '.start-row']) main.querySelector(sel).replaceWith(tmp.querySelector(sel));
+      main.querySelector('.side').className = tmp.querySelector('.side').className;
+      markPicker(s.mode, s.theme);
+    } else main.innerHTML = html;
+  }
   if (s.phase === 'question') main.innerHTML = question(s);
   if (s.phase === 'reveal') main.innerHTML = reveal(s);
   if (s.phase === 'final') main.innerHTML = final(s);
   wire(s);
+}
+
+// The game picker: each game in a list, and under the chosen one its editions. The editions
+// fold shut under the old game and open under the new one, so the list is never redrawn.
+const EDITIONS = [['classic', 'Whitney'], ['general', 'General'], ['christmas', '❄ Christmas']];
+function gamePicker(s) {
+  return `<ul class="games" title="Pick a game, then an edition: its questions, words and prompts">${s.modes.map(m => `
+    <li class="game ${m.id === s.mode ? 'open' : ''}" data-game="${m.id}">
+      <button class="game-name" data-mode="${m.id}">${esc(m.title)}</button>
+      <div class="eds"><div class="eds-in">${EDITIONS.map(([id, name]) =>
+        `<button class="ed ${s.theme === id ? 'on' : ''}" data-ed="${id}">${name}</button>`).join('')}</div></div>
+    </li>`).join('')}</ul>`;
+}
+// Mark the chosen game and edition on the picker already on screen; the CSS animates the change.
+function markPicker(mode, theme) {
+  document.querySelectorAll('.game').forEach(li => li.classList.toggle('open', li.dataset.game === mode));
+  document.querySelectorAll('.ed').forEach(b => b.classList.toggle('on', b.dataset.ed === theme));
 }
 
 // The lobby keeps the game's options folded away until the host asks for them.
@@ -433,16 +477,12 @@ function lobby(s, settings) {
       <div class="join-caption"><span class="sc">Scan to join</span><br><span class="url">${esc(plain(s.joinUrl))}</span></div>
     </div>
     <div class="side ${lobbyOpts ? 'open' : ''}">
-      <div class="setting-row">
-        <div class="modes">${s.modes.map(m => `<button class="mode ${m.id === s.mode ? 'on' : ''}" data-mode="${m.id}">${esc(m.title)}</button>`).join('')}</div>
-        <div class="modes ed" title="Whitney, General or Christmas questions, words and prompts, for every game">
-          ${[['classic', 'Whitney'], ['general', 'General'], ['christmas', '❄ Christmas']].map(([id, name]) =>
-            `<button class="mode ${s.theme === id ? 'on' : ''}" data-ed="${id}">${name}</button>`).join('')}
+      <div class="lobby-top">
+        ${gamePicker(s)}
+        <div class="players">
+          <h2 class="section-head sc">Players <span class="count">${s.players.length || ''}</span></h2>
+          ${cast}
         </div>
-      </div>
-      <div class="players">
-        <h2 class="section-head sc">Players <span class="count">${s.players.length || ''}</span></h2>
-        ${cast}
       </div>
       <div class="settings opts">${g.opts}</div>
       <div class="start-row">
@@ -612,8 +652,9 @@ function wire(s) {
   });
   on('#next', () => act('next'));
   on('#again', () => act('lobby'));
-  document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => act('mode', { mode: el.dataset.mode }));
-  document.querySelectorAll('[data-ed]').forEach(el => el.onclick = () => act('theme', { theme: el.dataset.ed }));
+  // Move the picker at once; the server's update follows.
+  document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => { markPicker(el.dataset.mode, s.theme); act('mode', { mode: el.dataset.mode }); });
+  document.querySelectorAll('[data-ed]').forEach(el => el.onclick = () => { markPicker(el.closest('.game').dataset.game, el.dataset.ed); act('theme', { theme: el.dataset.ed }); });
   if (s.mode === 'sketch' && s.phase === 'lobby') wireSketchSettings(s);
   if (s.mode === 'repartee' && s.phase === 'lobby') wireReparteeSettings(s);
   on('#weighted', () => act('settings', { ...s.settings, weighted: !s.settings.weighted }));
