@@ -1,6 +1,7 @@
 // Family game night server: one host screen (/host), players join from phones (/).
 // Live updates go out over Server-Sent Events; players post to a tiny JSON API.
-// Each game lives in games/: trivia.js, sketch.js (drawing) and repartee.js (funny answers). This file holds
+// Each game lives in games/: trivia.js, sketch.js (drawing), repartee.js (funny answers) and ledger.js
+// (the escape room). This file holds
 // what they share: players, connections, the lobby, scores, and played-question history.
 
 import http from 'node:http';
@@ -13,6 +14,7 @@ import QRCode from 'qrcode';
 import { createTrivia } from './games/trivia.js';
 import { createSketch } from './games/sketch.js';
 import { createRepartee } from './games/repartee.js';
+import { createLedger } from './games/ledger.js';
 import config from './config.js';
 
 const PORT = Number(process.env.PORT) || 3030;
@@ -61,7 +63,7 @@ function markUsed(key) {
 }
 
 // phase: lobby | standings | final, or the current game's own phases
-// (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result)
+// (trivia: question | reveal; sketch: pick | draw | reveal; repartee: write | vote | result; ledger: lock | opened)
 // theme: 'classic' (named in config.js), 'general' or 'christmas'; every game draws its questions, words or prompts from it.
 const game = { mode: 'trivia', phase: 'lobby', theme: 'classic' };
 
@@ -227,7 +229,7 @@ function toLobby() {
 }
 
 const ctx = { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings, clock };
-const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), repartee: createRepartee(ctx) };
+const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), repartee: createRepartee(ctx), ledger: createLedger(ctx) };
 const mode = () => MODES[game.mode];
 
 // ── Test-mode bots: simulated players that play on their own ──
@@ -261,7 +263,7 @@ function hostView() {
     mode: game.mode,
     theme: game.theme,
     editionName: config.editionName || 'Family',
-    modes: Object.values(MODES).map(x => ({ id: x.id, title: x.title })),
+    modes: Object.values(MODES).map(x => ({ id: x.id, title: x.title, editions: x.editions || null })), // editions: null means all three
     phase: game.phase,
     paused: clock.paused,
     joinUrl: JOIN_URL,
@@ -410,7 +412,8 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
 
-  // Game actions from phones: /api/answer (trivia), /api/act/pick|draw|guess (sketch), /api/act/write|vote (repartee)
+  // Game actions from phones: /api/answer (trivia), /api/act/pick|draw|guess (sketch), /api/act/write|vote (repartee),
+  // /api/act/try|tap|hint (ledger)
   const playAction = p === '/api/answer' ? 'answer' : p.startsWith('/api/act/') ? p.slice('/api/act/'.length) : null;
   if (req.method === 'POST' && playAction) {
     const body = await readJson(req);
@@ -431,10 +434,14 @@ const server = http.createServer(async (req, res) => {
 
     if (action === 'mode' && game.phase === 'lobby' && MODES[body.mode]) {
       game.mode = body.mode;
+      // A game made for only some editions (Ledger is Christmas only) switches to its first.
+      const eds = MODES[body.mode].editions;
+      if (eds && !eds.includes(game.theme)) game.theme = eds[0];
       broadcast();
       return ok();
     }
-    if (action === 'theme' && game.phase === 'lobby' && ['classic', 'general', 'christmas'].includes(body.theme)) {
+    if (action === 'theme' && game.phase === 'lobby' && ['classic', 'general', 'christmas'].includes(body.theme)
+      && (!mode().editions || mode().editions.includes(body.theme))) {
       game.theme = body.theme;
       broadcast();
       return ok();
@@ -473,6 +480,7 @@ const server = http.createServer(async (req, res) => {
       toLobby();
       return ok();
     }
+    if (mode().hostAction && mode().hostAction(action, body)) return ok(); // a game's own host controls (Ledger: hint)
     if (action === 'kick') {
       players.delete(body.id);
       broadcast();

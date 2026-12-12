@@ -126,6 +126,63 @@
   .rp-ans .sc { font-size: 14px; }
   body.xmas .bar { border-image: linear-gradient(90deg, var(--crimson) 0 25%, var(--evergreen) 25% 50%, var(--gold) 50% 75%, var(--evergreen) 75% 100%) 1; }
   body.xmas .ornament { color: var(--evergreen); }
+  /* Ledger */
+  .lg-ic { width: 34px; height: 34px; flex: none; color: var(--ink); }
+  .lg-ic.big { width: 110px; height: 110px; }
+  .lg-p-head h2 { font-family: var(--display); font-weight: 700; font-size: 36px; line-height: 1; margin: 2px 0 0; }
+  .lg-quiet { font-variant-caps: normal; letter-spacing: 0; font-weight: 500; }
+  .lg-cards { list-style: none; margin: -4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .lg-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 20px; font-weight: 600; line-height: 1.25; }
+  .lg-icons { display: flex; gap: 2px; flex: none; }
+  .lg-pos { font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--evergreen); width: 1.4em; flex: none; }
+  .lg-strip { background: #fffdf6; padding: 12px 16px; font-family: var(--serif); font-style: italic; font-size: 21px; line-height: 1.3;
+    box-shadow: 0 1px 0 #e6dcc6, 0 8px 18px -14px rgba(0,0,0,.4);
+    clip-path: polygon(0 6%, 4% 0, 9% 5%, 15% 0, 22% 6%, 30% 1%, 38% 6%, 46% 0, 55% 5%, 63% 1%, 71% 6%, 80% 0, 88% 5%, 95% 0, 100% 5%, 100% 95%, 95% 100%, 88% 95%, 80% 100%, 71% 94%, 62% 100%, 54% 95%, 45% 100%, 37% 94%, 29% 100%, 21% 95%, 13% 100%, 6% 95%, 0 100%); }
+  .lg-card.keep { align-items: flex-start; }
+  .lg-letters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .lg-letters span { display: flex; flex-direction: column; align-items: center; min-width: 46px; padding: 4px 6px 2px; background: #e8c062; border-radius: 3px; color: #4a3200; }
+  .lg-letters b { font-family: var(--display); font-size: 30px; line-height: 1; }
+  .lg-letters i { font-style: normal; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+  .lg-trylabel { margin-top: 4px; }
+  .lg-try { display: flex; flex-direction: column; gap: 10px; }
+  .lg-chain { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .lg-cslot { aspect-ratio: 1; border: 2px dashed var(--rule); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .lg-cslot b { font-family: var(--display); color: var(--muted); font-size: 16px; line-height: 1; }
+  .lg-cslot.full { border-style: solid; border-color: var(--evergreen); background: #eef5f0; }
+  .lg-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lg-link { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 19px; font-weight: 600; transition: opacity .2s; }
+  .lg-link.used { opacity: .35; }
+  .lg-go { width: 100%; padding: 14px; font-size: 20px; background: var(--evergreen); }
+  .lg-dials { display: flex; justify-content: center; gap: 12px; }
+  .lg-dial { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .lg-dial button { width: 60px; height: 44px; font-size: 20px; color: var(--ink-2); background: var(--paper-2); border-radius: 4px; }
+  .lg-dial b { font-family: var(--display); font-size: 48px; line-height: 1.1; width: 60px; text-align: center; border: 2px solid var(--ink); border-radius: 4px; }
+  .lg-word { flex-direction: row; max-width: none; margin: 0; gap: 8px; }
+  .lg-word input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .12em; font-size: 26px; text-align: left; border-bottom-width: 2px; border-bottom-color: var(--evergreen); user-select: text; -webkit-user-select: text; }
+  .lg-word input::placeholder { text-transform: none; letter-spacing: 0; }
+  .lg-word .btn { padding: 0 22px; font-size: 19px; background: var(--evergreen); }
+  .lg-status { min-height: 1.4em; text-align: center; font-size: 18px; }
+  .lg-status p { margin: 4px 0; }
+  .lg-status b { font-style: normal; }
+  .lg-msg { color: var(--crimson); }
+  .lg-pips { display: flex; gap: 8px; justify-content: center; }
+  .lg-pips span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink-2); }
+  .lg-pips span.on { background: var(--gold); border-color: var(--gold); }
+  .lg-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lg-signs:has(> :only-child) { grid-template-columns: 1fr; }
+  .lg-signbtn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; font-size: 18px; font-weight: 600; transition: opacity .2s, transform .08s; }
+  .lg-signbtn .lg-ic { width: 72px; height: 72px; }
+  .lg-signbtn:disabled { opacity: .45; }
+  .lg-signbtn:active { transform: scale(.97); }
+  .lg-signbtn.ok { animation: lg-ok .6s ease-out; }
+  .lg-signbtn.no { animation: lg-no .8s ease-out; }
+  @keyframes lg-ok { 0% { background: #fdf0c8; } 100% { background: #fff; } }
+  @keyframes lg-no { 0% { background: #f8e6e8; } 100% { background: #fff; } }
+  .lg-phint { text-align: center; margin-top: auto; }
+  .lg-hintbox { text-align: left; background: #fdf3dc; padding: 12px 14px; border-radius: 3px; box-shadow: inset 3px 0 0 var(--gold); font-size: 19px; line-height: 1.35; display: flex; flex-direction: column; gap: 8px; }
+  .lg-hintbox .sc { color: var(--evergreen); }
+  .lg-hintbox.ask { background: var(--paper-2); box-shadow: none; }
+  .lg-agree { align-self: flex-start; background: var(--evergreen); }
   .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--rule); box-shadow: 0 8px 20px -12px rgba(0,0,0,.4); padding: 6px 14px; font-style: italic; color: var(--muted); }
 </style>
 </head>
@@ -144,6 +201,8 @@
 <script src="/sketch-canvas.js"></script>
 <script src="/sketch-play.js"></script>
 <script src="/repartee-play.js"></script>
+<script src="/ledger-art.js"></script>
+<script src="/ledger-play.js"></script>
 <script src="/standings.js"></script>
 <script>
 const $ = s => document.querySelector(s);
@@ -250,7 +309,8 @@ function render() {
   const bar = `<div class="bar"><span class="who">${esc(s.me.name)}</span><span class="pts sc">${s.me.score.toLocaleString()} points</span></div>`;
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, bar);
   if (s.mode === 'repartee' && s.rp) return renderRepartee(s, bar);
-  skView = ''; rpView = '';
+  if (s.mode === 'ledger' && s.lg) return renderLedger(s);
+  skView = ''; rpView = ''; lgp.view = ''; lgp.stave = 0;
   if (s.phase === 'standings') return renderStandingsPhone(s, bar);
   stPhoneKey = '';
 
@@ -259,7 +319,7 @@ function render() {
       <div class="center">
         <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
         <h1>You have<br><em>a seat.</em></h1>
-        <p class="lede">Look up at the screen.<br>${{ sketch: 'The first drawing is coming.', repartee: 'Your first prompts are coming.' }[s.mode] || 'The first question is coming.'}</p>
+        <p class="lede">Look up at the screen.<br>${{ sketch: 'The first drawing is coming.', repartee: 'Your first prompts are coming.', ledger: 'The counting house is about to be locked.' }[s.mode] || 'The first question is coming.'}</p>
         <p class="muted sc">${s.playerCount} ${s.playerCount === 1 ? 'player' : 'players'} at the table</p>
         <button class="textbtn" id="rename">Change my name</button>
       </div>`;
@@ -388,8 +448,8 @@ function joinScreen() {
   const current = s.joined ? s.me.name : (localStorage.getItem(NAME_KEY) || '');
   return `
     <div class="center">
-      <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : s.theme === 'general' && s.mode === 'trivia' ? 'A general edition' : { sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
-      <h1>${s.theme === 'general' ? 'Game Night<br>' : ''}<em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
+      <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : s.theme === 'general' && s.mode === 'trivia' ? 'A general edition' : { sketch: 'An evening of pictures', repartee: 'An evening of wit', ledger: 'An evening locked in' }[s.mode] || 'An evening of questions'}</div>
+      <h1>${s.theme === 'general' ? 'Game Night<br>' : ''}<em>${{ sketch: 'Sketchbook', repartee: 'Repartee', ledger: 'Ledger' }[s.mode] || 'Trivia'}</em></h1>
       <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">

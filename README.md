@@ -5,6 +5,7 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 - **Trivia:** questions on the TV, answers on your phone.
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
 - **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
+- **Ledger:** an escape room the whole room plays together. Locked in Scrooge's counting house on Christmas Eve, you open five locks with clues split across everyone's phones. Christmas edition only, for now. [More below.](#ledger-the-escape-room)
 
 Under the chosen game, choose an **edition**: your family's own (named in `config.js`; *Whitney* here), **General** or **❄ Christmas**. [More below.](#general-edition)
 
@@ -125,6 +126,28 @@ Prompts never repeat. Like questions and words, prompts used in a real game are 
 
 **In test mode**, simulated players write stock answers ("A very confused goose") and vote at random.
 
+## Ledger: the escape room
+
+Choose **Ledger** in the lobby. It's a Christmas game (the lobby switches to the ❄ Christmas edition when you pick it), and it works with any number of players, from one upward. A game takes about half an hour.
+
+It's Christmas Eve, 1843, and everyone is locked in Scrooge's counting house. There's one lock for each stave of *A Christmas Carol*, and the last one is the front door. **Each phone holds different clues**, so nobody can open a lock alone: read your clues out loud and work it out together. Anyone can try a lock from their phone.
+
+1. **Marley's Chain.** Four links (a cash-box, a key, a ledger…) are the combination. Each phone holds a rule about their order, such as *"The purse comes somewhere before the deed."* Tap the links into order on your phone.
+2. **Belle's Letter.** Belle's letter to young Scrooge is torn into strips, one or two to each phone. Read them aloud and put the letter back in order; it hides a word.
+3. **The Cratchits' Table.** A drawing of the Cratchits' Christmas dinner is on the TV. Each clue says what to count (the lit candles, the chestnuts by the fire, the apples in the bowl…), and each count is one number of a four-number lock. Kids are good at this one.
+4. **The Silent Ghost.** No words. The ghost points to signs on the TV, one after another. Each phone holds one or more signs, and whoever holds each sign taps it in turn. The pattern gets longer each time: three, then four, then five.
+5. **The Door.** Each lock leaves a keepsake (a link of chain, Belle's locket, a sprig of holly, a stone from the churchyard), and each keepsake is engraved with letters of the word on the door.
+
+**No points and no losing.** A candle burns on the TV while you work and burns down over half an hour; then another is lit. A wrong try makes it drip, which adds ten seconds to the clock. When the door opens, the TV shows how long it took and who opened each lock. The best time is kept.
+
+**Hints.** Each lock has one hint. Anyone can ask for it on their phone, and it opens once half the room agrees. The host can also press **Give the hint** on the TV.
+
+**For the host:** **Skip this lock** opens the current lock (its keepsake still counts), and **Pause** and **End game** work as in the other games. After a lock opens, the TV shows the keepsake and a line from Dickens for 9 seconds; press **Space** to go on sooner.
+
+**Every game is different:** the links and their order, which of Belle's three letters, the counts on the table, the ghost's pattern and the word on the door are drawn fresh each time, and letters and door words you haven't played come first. The room's words live in `counting-house.js`.
+
+**In test mode**, the simulated players read their clues aloud: they appear under *Read aloud* on the TV, so you can solve each lock from the test page. In the ghost's lock, they tap their own signs.
+
 ## General edition
 
 Switch the lobby's edition to **General** for a crowd that isn't your family, such as high school or college friends. The title reads *Game Night Trivia* (or Sketchbook, Repartee); the main edition shows just the game's name.
@@ -145,7 +168,7 @@ The Christmas content never repeats either, and it's tracked in the same `played
 
 ## How the code is organized
 
-`server.js` holds what all games share: players, phone connections, the lobby, scores, and the played history. Each game is its own module in `games/` (`trivia.js`, `sketch.js`, `repartee.js`), with its own phases, scoring, and what the TV and phones see. The browser side of Sketchbook and Repartee is in `public/sketch-*.js` and `public/repartee-*.js`. To add a game, write a module with the same shape as these and register it in `MODES` in `server.js`.
+`server.js` holds what all games share: players, phone connections, the lobby, scores, and the played history. Each game is its own module in `games/` (`trivia.js`, `sketch.js`, `repartee.js`, `ledger.js`), with its own phases, scoring, and what the TV and phones see. The browser side of Sketchbook, Repartee and Ledger is in `public/sketch-*.js`, `public/repartee-*.js` and `public/ledger-*.js`; Ledger's drawings are made in code in `public/ledger-art.js`. A game that only has some editions lists them in its `editions`, as Ledger does. To add a game, write a module with the same shape as these and register it in `MODES` in `server.js`.
 
 ## Adding questions
 

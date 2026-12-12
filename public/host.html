@@ -254,6 +254,86 @@
   .rp-bar { height: 6px; background: rgba(0,0,0,.08); border-radius: 3px; overflow: hidden; }
   .rp-bar span { display: block; height: 100%; background: currentColor; opacity: .7; transition: width .8s ease-out; }
   .rp-card.dim { opacity: .55; }
+
+  /* Ledger: the escape room */
+  .lg-ic { width: 1.6em; height: 1.6em; display: inline-block; vertical-align: middle; color: var(--ink); }
+  .lg-ic.big { width: clamp(80px, 9vw, 170px); height: auto; aspect-ratio: 1; }
+  .lg-keeps { display: flex; gap: .3em; font-size: 1.1em; }
+  .lg-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 2.6vw; margin-top: 1.2vw; }
+  .lg-art { padding: 0; overflow: hidden; display: flex; border-top: 4px solid var(--evergreen); height: 100%; max-height: 100%; aspect-ratio: 800 / 520; max-width: 58vw; justify-self: start; align-self: start; background: #f6f0e2; }
+  .lg-art .lg-scene { width: 100%; height: 100%; display: block; }
+  .lg-art.shake { animation: lg-shake .5s cubic-bezier(.36, .07, .19, .97) both; }
+  @keyframes lg-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+  .lg-side { display: flex; flex-direction: column; gap: 1.3vw; min-height: 0; }
+  .lg-head { display: flex; gap: 1.2vw; align-items: flex-start; }
+  .lg-head > div:first-child { flex: 1; }
+  .lg-title { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 3.6vw, 74px); line-height: 1; margin: 0 0 .5vw; }
+  .lg-intro { font-style: italic; color: var(--ink-2); font-size: clamp(17px, 1.6vw, 30px); line-height: 1.35; margin: 0; text-wrap: pretty; }
+  .lg-clock { display: flex; flex-direction: column; align-items: center; gap: .2vw; flex: none; width: clamp(64px, 5.4vw, 110px); }
+  .lg-candle { width: 56%; height: auto; max-height: 20vh; }
+  .lg-time { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: clamp(13px, 1.05vw, 20px); color: var(--ink-2); line-height: 1.2; }
+  .lg-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: lg-flicker 2.8s ease-in-out infinite; }
+  .lg-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: lg-flicker 1.9s ease-in-out infinite; }
+  @keyframes lg-flicker { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(.94, 1.05); } 70% { transform: scale(1.03, .97); } }
+  .lg-lock { display: flex; flex-direction: column; gap: .6vw; font-size: clamp(15px, 1.3vw, 25px); }
+  .lg-slots { display: flex; gap: .5vw; flex-wrap: wrap; }
+  .lg-slot { width: 1.6em; height: 2em; border-bottom: 3px solid var(--ink); display: grid; place-items: end center; font-family: var(--display); font-size: clamp(26px, 2.6vw, 52px); }
+  .lg-slot b { font-size: .45em; color: var(--muted); }
+  .lg-slot.wide { width: 2.4em; }
+  .lg-slots.letters { flex-wrap: nowrap; gap: .35vw; }
+  .lg-slots.letters .lg-slot { width: 1.1em; }
+  .lg-slot.dial { width: 1.6em; border: 2px solid var(--ink); border-radius: 4px; place-items: center; background: var(--paper-2); }
+  .lg-pips { display: flex; gap: .6vw; }
+  .lg-pips span { width: clamp(16px, 1.4vw, 28px); aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--ink-2); transition: background .25s; }
+  .lg-pips span.on { background: var(--gold); border-color: var(--gold); }
+  .lg-dyn { display: flex; flex-direction: column; gap: 1vw; min-height: 0; overflow: hidden; font-size: clamp(16px, 1.4vw, 27px); }
+  .lg-hint { line-height: 1.35; }
+  .lg-hint .sc { color: var(--evergreen); margin-right: .3em; }
+  .lg-hint.open { background: #fdf3dc; padding: .7vw 1vw; border-radius: 3px; box-shadow: inset 3px 0 0 var(--gold); animation: fade-up .45s ease-out both; }
+  .lg-hint.asking { background: var(--paper-2); padding: .7vw 1vw; border-radius: 3px; animation: fade-up .45s ease-out both; }
+  .lg-hint.quiet { color: var(--muted); }
+  .lg-tries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3vw; }
+  .lg-tries li { color: var(--ink-2); }
+  .lg-tries li.new { animation: fade-up .4s ease-out both; }
+  .lg-tries li:not(.new) { opacity: .6; }
+  .lg-tries .nm, .lg-said .nm { font-weight: 700; color: var(--ink); }
+  .lg-said ul { list-style: none; margin: .3vw 0 0; padding: 0; display: flex; flex-direction: column; gap: .3vw; font-size: .88em; }
+  .lg-side .next-row { margin-top: auto; gap: 2vw; }
+  .lg-sign { transition: opacity .4s; }
+  .lg-sign .lg-halo { transition: fill .15s, stroke .15s; }
+  .lg-sign.lit .lg-halo { fill: #fdf0c8; stroke: #c9962b; stroke-width: 7; }
+  .lg-sign.tapped .lg-halo { animation: lg-tap .6s ease-out; }
+  .lg-sign.missed .lg-halo { animation: lg-miss .8s ease-out; }
+  @keyframes lg-tap { 0% { fill: #fdf0c8; stroke: #c9962b; } 100% { fill: #fff; } }
+  @keyframes lg-miss { 0% { fill: #f8e6e8; stroke: #b3263a; } 100% { fill: #fff; } }
+  .lg-ghostscene .lg-ghost { transition: opacity .6s, transform .6s; transform-origin: 120px 480px; }
+  .lg-ghostscene.turned .lg-ghost { opacity: .25; transform: scaleX(-1); }
+  .lg-ghostscene.turned .lg-sign { opacity: .4; }
+  .lg-opened { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.4vw; }
+  .lg-opened .kicker { color: var(--evergreen); font-size: clamp(16px, 1.5vw, 28px); }
+  .lg-opened h1 { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 5.4vw, 110px); line-height: 1; margin: 0; animation: fade-up .5s ease-out both; }
+  .lg-keep { display: flex; align-items: center; gap: 1.6vw; animation: fade-up .6s .25s ease-out both; }
+  .lg-keep p { text-align: left; font-size: clamp(19px, 1.9vw, 36px); margin: 0; line-height: 1.35; }
+  .lg-quote { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: clamp(22px, 2.3vw, 44px); max-width: 32ch; margin: .6vw 0 0; line-height: 1.3; text-wrap: balance; animation: fade-up .6s .55s ease-out both; }
+  .lg-quote > span::before { content: '“'; color: var(--gold); } .lg-quote > span::after { content: '”'; color: var(--gold); }
+  .lg-quote cite { display: block; font-style: normal; color: var(--muted); font-size: .55em; margin-top: .6em; }
+  .lg-credit { color: var(--ink-2); font-size: clamp(17px, 1.5vw, 28px); animation: fade-up .6s .8s ease-out both; }
+  .lg-opened .next-row { margin-top: 1vw; align-self: stretch; }
+  .lg-final { gap: 1.2vw; }
+  .lg-final .kicker { color: var(--evergreen); }
+  .lg-sub { font-size: clamp(18px, 1.8vw, 34px); color: var(--ink-2); max-width: 46ch; margin: 0; line-height: 1.4; text-wrap: balance; }
+  .lg-sub b { font-style: normal; font-family: var(--display); letter-spacing: .06em; color: #9c6b00; }
+  .lg-total { display: flex; align-items: baseline; gap: .6em; }
+  .lg-total strong { font-family: var(--display); font-size: clamp(54px, 6vw, 120px); line-height: 1; color: var(--evergreen); }
+  .lg-total .it { font-size: clamp(20px, 2vw, 38px); color: var(--ink-2); }
+  .lg-best { font-style: italic; font-size: clamp(16px, 1.45vw, 27px); color: #9c6b00; margin-top: -.6vw; }
+  .lg-credits { width: min(1100px, 80vw); display: flex; flex-direction: column; gap: .35vw; font-size: clamp(17px, 1.6vw, 31px); text-align: left; }
+  .lg-credits li { animation: fade-up .45s ease-out both; }
+  .lg-credits .rk { font-family: var(--display); font-weight: 700; color: var(--evergreen); width: 1.8em; }
+  .lg-credits .nm { font-weight: 700; }
+  .lg-credits .lk { font-size: .82em; }
+  .lg-credits .who { font-weight: 700; }
+  .lg-tag { --cat: var(--gold); font-size: .62em; }
 </style>
 </head>
 <body>
@@ -283,6 +363,8 @@
 <script src="/sketch-canvas.js"></script>
 <script src="/sketch-host.js"></script>
 <script src="/repartee-host.js"></script>
+<script src="/ledger-art.js"></script>
+<script src="/ledger-host.js"></script>
 <script src="/standings.js"></script>
 <script>
 const $ = s => document.querySelector(s);
@@ -346,7 +428,7 @@ document.addEventListener('keydown', e => {
   if (state.paused) return void act('pause', { paused: false }); // Space resumes first
   if (state.phase === 'lobby' && $('#start') && !$('#start').disabled) act('start');
   else if (state.phase === 'question' || state.phase === 'draw' || state.phase === 'vote') act('reveal');
-  else if (['reveal', 'result', 'standings'].includes(state.phase)) act('next');
+  else if (['reveal', 'result', 'standings', 'opened'].includes(state.phase)) act('next');
 });
 
 // ── Live connection ──
@@ -358,7 +440,7 @@ es.addEventListener('draw', e => sketchOnDraw(JSON.parse(e.data)));
 // countdown to the next screen (an answer or drawing reveal, the standings).
 const timed = s => (s.phase === 'question' ? s.question : (s.phase === 'pick' || s.phase === 'draw') ? s.turn
   : (s.phase === 'write' || s.phase === 'vote') ? s.rp : (s.phase === 'standings' && s.standings.seconds) ? s.standings
-  : s.phase === 'reveal' ? s.auto : null);
+  : s.phase === 'reveal' ? s.auto : (s.phase === 'opened' && s.lg) ? s.lg.auto : null);
 
 // The General and Christmas editions' blurbs, laid over MODE_TEXT.
 const GENERAL_TEXT = {
@@ -369,6 +451,7 @@ const XMAS_TEXT = {
   trivia: { kicker: 'A Christmas edition', sub: 'On carols and classics, films, traditions, and Christmas around the world.' },
   sketch: { kicker: 'A Christmas edition', sub: 'Draw a bit of Christmas on your phone. Everyone else guesses on theirs.' },
   repartee: { kicker: 'A Christmas edition', sub: 'Write the merriest answer. The room decides who wins.' },
+  ledger: { kicker: 'A Christmas Carol, in five locks', sub: 'Locked in Scrooge’s counting house on Christmas Eve. Open the door by morning, together.' },
 };
 
 // The General edition isn't a family night: it reads "Game Night".
@@ -379,6 +462,7 @@ const MODE_TEXT = {
   trivia: { title: 'Trivia', kicker: 'An evening of questions', sub: 'On letters, history, geography, the screen, and the games we watch.', again: 'questions' },
   sketch: { title: 'Sketchbook', kicker: 'An evening of pictures', sub: 'One of us draws on a phone. Everyone else guesses on theirs.', again: 'words' },
   repartee: { title: 'Repartee', kicker: 'An evening of wit', sub: 'Write the funniest answer. The room decides who wins.', again: 'prompts' },
+  ledger: { title: 'Ledger', kicker: 'An evening locked in', sub: 'An escape room for everyone at once.', again: 'locks' },
 };
 
 function onState(s) {
@@ -409,6 +493,7 @@ function render() {
   if (s.phase === 'standings') return renderStandings(s, main);
   if (s.mode === 'sketch' && s.turn) return renderSketch(s, main);
   if (s.mode === 'repartee' && s.rp) return renderRepartee(s, main);
+  if (s.mode === 'ledger' && s.lg) return renderLedger(s, main);
   const viewKey = s.phase + ':' + (s.question ? s.question.index : '');
   if (s.phase === 'question' && main.dataset.view === viewKey) {
     // Same question, someone answered: refresh just the answered row.
@@ -421,7 +506,7 @@ function render() {
   main.dataset.view = viewKey;
   main.style.setProperty('--cat', s.question ? catColor(s.question.category) : 'var(--accent)');
   if (s.phase === 'lobby') {
-    const html = lobby(s, { trivia: triviaSettings, sketch: sketchSettings, repartee: reparteeSettings }[s.mode](s));
+    const html = lobby(s, { trivia: triviaSettings, sketch: sketchSettings, repartee: reparteeSettings, ledger: ledgerSettings }[s.mode](s));
     const picker = main.querySelector('.games');
     if (picker && wasLobby) {
       // Already in the lobby: swap in everything around the picker but leave the picker itself in
@@ -446,7 +531,7 @@ function gamePicker(s) {
   return `<ul class="games" title="Pick a game, then an edition: its questions, words and prompts">${s.modes.map(m => `
     <li class="game ${m.id === s.mode ? 'open' : ''}" data-game="${m.id}">
       <button class="game-name" data-mode="${m.id}">${esc(m.title)}</button>
-      <div class="eds"><div class="eds-in">${editions(s).map(([id, name]) =>
+      <div class="eds"><div class="eds-in">${editions(s).filter(([id]) => !m.editions || m.editions.includes(id)).map(([id, name]) =>
         `<button class="ed ${s.theme === id ? 'on' : ''}" data-ed="${id}">${name}</button>`).join('')}</div></div>
     </li>`).join('')}</ul>`;
 }
@@ -653,7 +738,9 @@ function wire(s) {
   on('#next', () => act('next'));
   on('#again', () => act('lobby'));
   // Move the picker at once; the server's update follows.
-  document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => { markPicker(el.dataset.mode, s.theme); act('mode', { mode: el.dataset.mode }); });
+  // A game made for only some editions (Ledger) moves to its first, as the server does.
+  const edFor = m => { const eds = (s.modes.find(x => x.id === m) || {}).editions; return eds && !eds.includes(s.theme) ? eds[0] : s.theme; };
+  document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => { markPicker(el.dataset.mode, edFor(el.dataset.mode)); act('mode', { mode: el.dataset.mode }); });
   document.querySelectorAll('[data-ed]').forEach(el => el.onclick = () => { markPicker(el.closest('.game').dataset.game, el.dataset.ed); act('theme', { theme: el.dataset.ed }); });
   if (s.mode === 'sketch' && s.phase === 'lobby') wireSketchSettings(s);
   if (s.mode === 'repartee' && s.phase === 'lobby') wireReparteeSettings(s);

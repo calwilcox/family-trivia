@@ -1,6 +1,6 @@
 # Family Trivia: guide for Claude
 
-This is a party game for a living room. The game shows on a TV or laptop, and everyone plays on their own phone. It has three games (Trivia, Sketchbook for drawing, and Repartee for funny answers) and three editions (the family's own edition, General and Christmas). `README.md` covers how the games play; `SETUP.md` is the one-page guide for people.
+This is a party game for a living room. The game shows on a TV or laptop, and everyone plays on their own phone. It has four games (Trivia, Sketchbook for drawing, Repartee for funny answers, and Ledger, a Christmas escape room everyone plays together) and three editions (the family's own edition, General and Christmas). `README.md` covers how the games play; `SETUP.md` is the one-page guide for people.
 
 ## Who you're helping
 
@@ -37,6 +37,7 @@ All the content is in plain JavaScript files at the top of the folder. Keep the 
 | Christmas trivia | `questions-christmas.js` | |
 | Sketchbook words | `words.js` | `WORDS` (main and General) and `CHRISTMAS_WORDS`, each split into `easy`, `medium` and `hard`. |
 | Repartee prompts | `prompts.js` | `PROMPTS` (main) and `CHRISTMAS_PROMPTS`. Each has a `___` blank. General uses `PROMPTS` minus any that mention family, mom, dad, grandma, grandpa or kids. |
+| Ledger (the escape room) | `counting-house.js` | Belle's letters (`BELLE_LETTERS`: the first letters of the lines must spell `code`; the server warns at start-up if they don't), the words on the door (`DOOR_WORDS`, 6 to 10 letters), and the quotes. The puzzles themselves are in `games/ledger.js`. |
 
 **Trivia questions come in four kinds** (the comment at the top of `questions.js` has the details):
 
