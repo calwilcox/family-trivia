@@ -227,7 +227,7 @@ function toLobby() {
 }
 
 const ctx = { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings, clock };
-const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), repartee: createRepartee(ctx) };
+const MODES = { trivia: createTrivia(ctx), sketch: createSketch(ctx), kids: createSketch(ctx, { kids: true }), repartee: createRepartee(ctx) };
 const mode = () => MODES[game.mode];
 
 // ── Test-mode bots: simulated players that play on their own ──

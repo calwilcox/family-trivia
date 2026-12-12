@@ -1,6 +1,6 @@
 # Family Trivia: guide for Claude
 
-This is a party game for a living room. The game shows on a TV or laptop, and everyone plays on their own phone. It has three games (Trivia, Sketchbook for drawing, and Repartee for funny answers) and three editions (the family's own edition, General and Christmas). `README.md` covers how the games play; `SETUP.md` is the one-page guide for people.
+This is a party game for a living room. The game shows on a TV or laptop, and everyone plays on their own phone. It has four games (Trivia, Sketchbook for drawing, Kids' Sketchbook for young children, and Repartee for funny answers) and three editions (the family's own edition, General and Christmas). `README.md` covers how the games play; `SETUP.md` is the one-page guide for people.
 
 ## Who you're helping
 
@@ -36,6 +36,7 @@ All the content is in plain JavaScript files at the top of the folder. Keep the 
 | General edition trivia | `questions-general.js` | Aimed at teens and adults outside the family. |
 | Christmas trivia | `questions-christmas.js` | |
 | Sketchbook words | `words.js` | `WORDS` (main and General) and `CHRISTMAS_WORDS`, each split into `easy`, `medium` and `hard`. |
+| Kids' Sketchbook words | `words.js` | `KIDS_WORDS` and `CHRISTMAS_KIDS_WORDS`, written `word = picture` (an emoji). Pick things a five-year-old can draw, with an emoji that's clearly that thing; avoid the newest emoji, which older phones can't show. |
 | Repartee prompts | `prompts.js` | `PROMPTS` (main) and `CHRISTMAS_PROMPTS`. Each has a `___` blank. General uses `PROMPTS` minus any that mention family, mom, dad, grandma, grandpa or kids. |
 
 **Trivia questions come in four kinds** (the comment at the top of `questions.js` has the details):

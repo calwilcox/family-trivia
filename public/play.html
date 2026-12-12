@@ -85,6 +85,19 @@
   .sk-choice .sk-lvl { color: var(--spine); font-size: 15px; }
   .sk-choice .sk-w { font-family: var(--serif); font-weight: 700; font-size: 27px; line-height: 1.1; }
   .sk-choice.picked .sk-lvl { color: #fff; }
+  .sk-kchoice { width: 100%; display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-left: 6px solid var(--emerald, #1a7a5a); transition: opacity .2s, background .2s, color .2s; }
+  .sk-kchoice .pic, .sk-kopt .pic { font-size: 52px; line-height: 1.1; }
+  .sk-kchoice .sk-w { font-family: var(--serif); font-weight: 700; font-size: 27px; }
+  .sk-kdraw { display: flex; align-items: center; gap: 12px; }
+  .sk-kdraw .pic { font-size: 46px; line-height: 1; }
+  .sk-say { font-size: 22px; padding: 4px 10px; margin-left: auto; }
+  .sk-kopts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .sk-kopt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 12px 6px; min-height: 108px; transition: opacity .4s, transform .2s, background .2s; }
+  .sk-kopt .w { font-family: var(--serif); font-size: 18px; color: var(--ink-2); }
+  .sk-kopt.gone, .sk-kopt.miss { opacity: .15; pointer-events: none; }
+  .sk-kopt.miss { transform: scale(.94); }
+  .sk-kopts.wait .sk-kopt:not(.miss):not(.gone) { opacity: .45; pointer-events: none; }
+  .sk-kpic { font-size: 84px; line-height: 1.1; text-align: center; }
   .sk-draw-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .sk-target { font-family: var(--serif); font-weight: 700; font-size: 30px; line-height: 1; }
   .sk-pad { width: 100%; max-width: calc(100dvh - 330px); min-width: 220px; aspect-ratio: 1; margin: 0 auto; padding: 0; overflow: hidden; }
@@ -248,7 +261,7 @@ function render() {
   if ((!s.joined || editingName) && $('#join')) return; // don't wipe a name mid-typing
   if (!s.joined || editingName) return void (app.innerHTML = joinScreen(), wireJoin());
   const bar = `<div class="bar"><span class="who">${esc(s.me.name)}</span><span class="pts sc">${s.me.score.toLocaleString()} points</span></div>`;
-  if (s.mode === 'sketch' && s.turn) return renderSketch(s, bar);
+  if ((s.mode === 'sketch' || s.mode === 'kids') && s.turn) return renderSketch(s, bar);
   if (s.mode === 'repartee' && s.rp) return renderRepartee(s, bar);
   skView = ''; rpView = '';
   if (s.phase === 'standings') return renderStandingsPhone(s, bar);
@@ -259,7 +272,7 @@ function render() {
       <div class="center">
         <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
         <h1>You have<br><em>a seat.</em></h1>
-        <p class="lede">Look up at the screen.<br>${{ sketch: 'The first drawing is coming.', repartee: 'Your first prompts are coming.' }[s.mode] || 'The first question is coming.'}</p>
+        <p class="lede">Look up at the screen.<br>${{ sketch: 'The first drawing is coming.', kids: 'The first drawing is coming.', repartee: 'Your first prompts are coming.' }[s.mode] || 'The first question is coming.'}</p>
         <p class="muted sc">${s.playerCount} ${s.playerCount === 1 ? 'player' : 'players'} at the table</p>
         <button class="textbtn" id="rename">Change my name</button>
       </div>`;
@@ -388,8 +401,8 @@ function joinScreen() {
   const current = s.joined ? s.me.name : (localStorage.getItem(NAME_KEY) || '');
   return `
     <div class="center">
-      <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : s.theme === 'general' && s.mode === 'trivia' ? 'A general edition' : { sketch: 'An evening of pictures', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
-      <h1>${s.theme === 'general' ? 'Game Night<br>' : ''}<em>${{ sketch: 'Sketchbook', repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
+      <div class="sc muted">${s.theme === 'christmas' ? 'A Christmas edition' : s.theme === 'general' && s.mode === 'trivia' ? 'A general edition' : { sketch: 'An evening of pictures', kids: 'Pictures for little artists', repartee: 'An evening of wit' }[s.mode] || 'An evening of questions'}</div>
+      <h1>${s.theme === 'general' ? 'Game Night<br>' : ''}<em>${{ sketch: 'Sketchbook', kids: "Kids' Sketchbook", repartee: 'Repartee' }[s.mode] || 'Trivia'}</em></h1>
       <div class="ornament">${s.theme === 'christmas' ? '❄' : '❦'}</div>
       <p class="lede">${s.phase === 'lobby' ? 'Write your name to take a seat.' : 'A game is underway. Pull up a chair.'}</p>
       <form id="join">
