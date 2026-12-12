@@ -132,13 +132,15 @@ Choose **Ledger** in the lobby. It's a Christmas game (the lobby switches to the
 
 It's Christmas Eve, 1843, and everyone is locked in Scrooge's counting house. There's one lock for each stave of *A Christmas Carol*, and the last one is the front door. **Each phone holds different clues**, so nobody can open a lock alone: read your clues out loud and work it out together. Anyone can try a lock from their phone.
 
+The TV shows each lock as a dark, candle-lit room filling the screen, with the puzzle in it: the counting house at night, Belle's writing table at dusk, the Cratchits' kitchen, Scrooge's bedchamber, and the front hall on Christmas morning. Candles and fires flicker, and the lock's details sit on a panel at the right.
+
 1. **Marley's Chain.** Four links (a cash-box, a key, a ledger…) are the combination. Each phone holds a rule about their order, such as *"The purse comes somewhere before the deed."* Tap the links into order on your phone.
 2. **Belle's Letter.** Belle's letter to young Scrooge is torn into strips, one or two to each phone. Read them aloud and put the letter back in order; it hides a word.
-3. **The Cratchits' Table.** A drawing of the Cratchits' Christmas dinner is on the TV. Each clue says what to count (the lit candles, the chestnuts by the fire, the apples in the bowl…), and each count is one number of a four-number lock. Kids are good at this one.
-4. **The Silent Ghost.** No words. The ghost points to signs on the TV, one after another. Each phone holds one or more signs, and whoever holds each sign taps it in turn. The pattern gets longer each time: three, then four, then five.
+3. **The Cratchits' Table.** The Cratchits' kitchen, with Christmas dinner on the table, is on the TV. Each clue says what to count (the lit candles, the chestnuts by the fire, the apples in the bowl…), and each count is one number of a four-number lock. Kids are good at this one.
+4. **The Silent Ghost.** No words. The ghost stands in Scrooge's bedchamber and points to signs about the room (the bed, the candle, the grave outside the window…), one after another. Each phone holds one or more signs, and whoever holds each sign taps it in turn. The pattern gets longer each time: three, then four, then five.
 5. **The Door.** Each lock leaves a keepsake (a link of chain, Belle's locket, a sprig of holly, a stone from the churchyard), and each keepsake is engraved with letters of the word on the door.
 
-**No points and no losing.** A candle burns on the TV while you work and burns down over half an hour; then another is lit. A wrong try makes it drip, which adds ten seconds to the clock. When the door opens, the TV shows how long it took and who opened each lock. The best time is kept.
+**No points and no losing.** A candle burns on the TV while you work and burns down over half an hour; then another is lit. A wrong try shakes the room and adds ten seconds to the clock. When the door opens, the TV shows how long it took and who opened each lock. The best time is kept.
 
 **Hints.** Each lock has one hint. Anyone can ask for it on their phone, and it opens once half the room agrees. The host can also press **Give the hint** on the TV.
 
@@ -168,7 +170,7 @@ The Christmas content never repeats either, and it's tracked in the same `played
 
 ## How the code is organized
 
-`server.js` holds what all games share: players, phone connections, the lobby, scores, and the played history. Each game is its own module in `games/` (`trivia.js`, `sketch.js`, `repartee.js`, `ledger.js`), with its own phases, scoring, and what the TV and phones see. The browser side of Sketchbook, Repartee and Ledger is in `public/sketch-*.js`, `public/repartee-*.js` and `public/ledger-*.js`; Ledger's drawings are made in code in `public/ledger-art.js`. A game that only has some editions lists them in its `editions`, as Ledger does. To add a game, write a module with the same shape as these and register it in `MODES` in `server.js`.
+`server.js` holds what all games share: players, phone connections, the lobby, scores, and the played history. Each game is its own module in `games/` (`trivia.js`, `sketch.js`, `repartee.js`, `ledger.js`), with its own phases, scoring, and what the TV and phones see. The browser side of Sketchbook, Repartee and Ledger is in `public/sketch-*.js`, `public/repartee-*.js` and `public/ledger-*.js`; Ledger's rooms on the TV are painted in code in `public/ledger-scenes.js` (each is drawn once into an image, with only the flames, the ghost and the words live on top), and the phones' small icons are in `public/ledger-art.js`. A game that only has some editions lists them in its `editions`, as Ledger does. To add a game, write a module with the same shape as these and register it in `MODES` in `server.js`.
 
 ## Adding questions
 

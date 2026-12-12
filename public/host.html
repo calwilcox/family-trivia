@@ -259,22 +259,20 @@
   .lg-ic { width: 1.6em; height: 1.6em; display: inline-block; vertical-align: middle; color: var(--ink); }
   .lg-ic.big { width: clamp(80px, 9vw, 170px); height: auto; aspect-ratio: 1; }
   .lg-keeps { display: flex; gap: .3em; font-size: 1.1em; }
-  .lg-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 2.6vw; margin-top: 1.2vw; }
-  .lg-art { padding: 0; overflow: hidden; display: flex; border-top: 4px solid var(--evergreen); height: 100%; max-height: 100%; aspect-ratio: 800 / 520; max-width: 58vw; justify-self: start; align-self: start; background: #f6f0e2; }
-  .lg-art .lg-scene { width: 100%; height: 100%; display: block; }
-  .lg-art.shake { animation: lg-shake .5s cubic-bezier(.36, .07, .19, .97) both; }
-  @keyframes lg-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+  .lg-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 29vw); gap: 3vw; margin-top: 1.2vw; }
+  .lg-view { pointer-events: none; }
+  @keyframes lg-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(3px); } 30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); } }
   .lg-side { display: flex; flex-direction: column; gap: 1.3vw; min-height: 0; }
   .lg-head { display: flex; gap: 1.2vw; align-items: flex-start; }
   .lg-head > div:first-child { flex: 1; }
   .lg-title { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 3.6vw, 74px); line-height: 1; margin: 0 0 .5vw; }
   .lg-intro { font-style: italic; color: var(--ink-2); font-size: clamp(17px, 1.6vw, 30px); line-height: 1.35; margin: 0; text-wrap: pretty; }
   .lg-clock { display: flex; flex-direction: column; align-items: center; gap: .2vw; flex: none; width: clamp(64px, 5.4vw, 110px); }
-  .lg-candle { width: 56%; height: auto; max-height: 20vh; }
+  .lg-candle { width: 70%; height: auto; max-height: 22vh; overflow: visible; }
   .lg-time { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: clamp(13px, 1.05vw, 20px); color: var(--ink-2); line-height: 1.2; }
   .lg-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: lg-flicker 2.8s ease-in-out infinite; }
   .lg-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: lg-flicker 1.9s ease-in-out infinite; }
-  @keyframes lg-flicker { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(.94, 1.05); } 70% { transform: scale(1.03, .97); } }
+  @keyframes lg-flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 30% { transform: scale(.95, 1.04) skewX(1.5deg); } 55% { transform: scale(1.02, .97) skewX(-1deg); } 80% { transform: scale(.97, 1.03) skewX(.5deg); } }
   .lg-lock { display: flex; flex-direction: column; gap: .6vw; font-size: clamp(15px, 1.3vw, 25px); }
   .lg-slots { display: flex; gap: .5vw; flex-wrap: wrap; }
   .lg-slot { width: 1.6em; height: 2em; border-bottom: 3px solid var(--ink); display: grid; place-items: end center; font-family: var(--display); font-size: clamp(26px, 2.6vw, 52px); }
@@ -299,16 +297,76 @@
   .lg-tries .nm, .lg-said .nm { font-weight: 700; color: var(--ink); }
   .lg-said ul { list-style: none; margin: .3vw 0 0; padding: 0; display: flex; flex-direction: column; gap: .3vw; font-size: .88em; }
   .lg-side .next-row { margin-top: auto; gap: 2vw; }
-  .lg-sign { transition: opacity .4s; }
-  .lg-sign .lg-halo { transition: fill .15s, stroke .15s; }
-  .lg-sign.lit .lg-halo { fill: #fdf0c8; stroke: #c9962b; stroke-width: 7; }
-  .lg-sign.tapped .lg-halo { animation: lg-tap .6s ease-out; }
-  .lg-sign.missed .lg-halo { animation: lg-miss .8s ease-out; }
-  @keyframes lg-tap { 0% { fill: #fdf0c8; stroke: #c9962b; } 100% { fill: #fff; } }
-  @keyframes lg-miss { 0% { fill: #f8e6e8; stroke: #b3263a; } 100% { fill: #fff; } }
-  .lg-ghostscene .lg-ghost { transition: opacity .6s, transform .6s; transform-origin: 120px 480px; }
-  .lg-ghostscene.turned .lg-ghost { opacity: .25; transform: scaleX(-1); }
+  /* Ledger at night: the room fills the screen, and the page goes dark around it */
+  body.lg-night { --paper: #0b0806; --paper-2: rgba(40, 30, 20, .72); --card: #17120c; --ink: #f1e6cc; --ink-2: #d2c3a2; --muted: #9c8e72; --rule: rgba(214, 190, 140, .22); --evergreen: #8fc4a2; --gold: #e2b65a; background: #0b0806; }
+  body.lg-night #app { position: relative; z-index: 1; }
+  body.lg-night .colorbar { opacity: .5; }
+  body.lg-night .masthead .title em { color: var(--gold); }
+  body.lg-night .btn { background: #e9dcbc; color: #17110a; }
+  body.lg-night .btn:hover { background: #fff3d6; }
+  body.lg-night .btn.accent { background: #2f6a4a; color: #fff; }
+  body.lg-night .tag-cat { background: rgba(143, 196, 162, .2); color: #cfe8d8; }
+  body.lg-night .paused-veil { background: rgba(8, 5, 3, .84); }
+  body.lg-night .lg-hint.open { background: rgba(226, 182, 90, .14); }
+  body.lg-night .lg-slot.dial { background: rgba(0, 0, 0, .35); }
+  #lgRoom { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #050302; }
+  #lgRoom::after { content: ''; position: absolute; inset: 0; pointer-events: none; transition: background .8s;
+    background: linear-gradient(to left, rgba(9, 6, 4, .94) 0, rgba(9, 6, 4, .88) 27%, rgba(9, 6, 4, .45) 33%, rgba(9, 6, 4, 0) 38%),
+      linear-gradient(to bottom, rgba(5, 3, 2, .9) 0, rgba(5, 3, 2, .55) 10%, rgba(5, 3, 2, 0) 19%); }
+  #lgRoom.dim::after { background: rgba(7, 5, 3, .76); }
+  #lgRoom.dim.final::after { background: radial-gradient(ellipse at 50% 55%, rgba(7, 5, 3, .8), rgba(7, 5, 3, .6)); }
+  #lgRoom.dim .lg-scenewrap { filter: blur(3px); transform: scale(1.03); }
+  /* The room is as wide as the screen. On screens squarer than 16:9 it sits in the middle
+     with the dark above and below; on wider ones it sits on the bottom edge and its ceiling
+     goes. Either way the sides are never cropped, so nothing to count is cut off. */
+  .lg-scenewrap { position: absolute; left: 0; top: min(calc(50vh - 28.125vw), calc(100vh - 56.25vw)); width: 100vw; height: 56.25vw; transition: filter .8s, transform 1.2s cubic-bezier(.2, .8, .2, 1); animation: lg-room-in 1.4s ease-out both; }
+  @media (max-aspect-ratio: 3/2) { /* squarish screens: keep the room clear of the panel */
+    .lg-scenewrap { width: calc((90vw - max(330px, 29vw)) * 1.5); height: calc((90vw - max(330px, 29vw)) * .84375); top: calc(50vh - (90vw - max(330px, 29vw)) * .421875); }
+  }
+  @media (max-aspect-ratio: 17/10) {
+    .lg-scenewrap::before, .lg-scenewrap::after { content: ''; position: absolute; left: 0; right: 0; height: 7%; z-index: 1; pointer-events: none; }
+    .lg-scenewrap::before { top: -1px; background: linear-gradient(#050302, transparent); }
+    .lg-scenewrap::after { bottom: -1px; background: linear-gradient(transparent, #050302); }
+  }
+  .lg-scenewrap.shake { animation: lg-shake .5s cubic-bezier(.36, .07, .19, .97) both; }
+  @keyframes lg-room-in { from { opacity: 0; } }
+  .lg-base, .lg-over { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .lg-base { object-fit: fill; }
+  .lg-tagtext { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 26px; fill: #2a1c0c; }
+  .lg-brass { font-family: var(--display); font-weight: 700; fill: #4a2e08; }
+  .lg-glow { animation: lg-glow 3.2s ease-in-out infinite; }
+  .lg-glow.slow { animation-duration: 4.6s; }
+  @keyframes lg-glow { 0%, 100% { opacity: 1; } 35% { opacity: .82; } 60% { opacity: .95; } 80% { opacity: .86; } }
+  .lg-ember { animation: lg-ember 2.6s ease-in-out infinite; }
+  @keyframes lg-ember { 50% { opacity: .45; } }
+  .lg-spectre { animation: lg-spectre 6s ease-in-out infinite; }
+  @keyframes lg-spectre { 50% { opacity: .05; } }
+  .lg-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: lg-twinkle 3.4s ease-in-out infinite; }
+  @keyframes lg-twinkle { 50% { transform: scale(.72) rotate(18deg); opacity: .8; } }
+  .lg-snow { animation: lg-snow linear infinite; }
+  @keyframes lg-snow { to { transform: translateY(380px); } }
+  .lg-mote { animation: lg-mote linear infinite; }
+  @keyframes lg-mote { 50% { transform: translate(14px, -22px); } }
+  .lg-mist { animation: lg-mist 7s ease-in-out infinite; }
+  .lg-mist.slow { animation-duration: 11s; }
+  @keyframes lg-mist { 50% { transform: translateX(24px); opacity: .6; } }
+  /* The ghost and its signs */
+  .lg-arm { transition: transform .45s cubic-bezier(.3, .8, .3, 1); }
+  .lg-halo, .lg-halo2 { opacity: 0; mix-blend-mode: screen; transition: opacity .2s; }
+  .lg-sign.lit .lg-halo { opacity: 1; }
+  .lg-sign.tapped .lg-halo { animation: lg-tap .8s ease-out; }
+  .lg-sign.missed .lg-halo2 { animation: lg-tap 1s ease-out; }
+  @keyframes lg-tap { 0% { opacity: 1; } 100% { opacity: 0; } }
+  .lg-num { font-family: var(--display); font-weight: 700; font-size: 50px; fill: #eaf6ff; stroke: #06101a; stroke-width: 8px; paint-order: stroke; letter-spacing: .04em; }
+  .lg-ghost { transform-box: view-box; transform-origin: 200px 520px; transition: opacity .6s, transform .6s; }
+  .lg-ghostscene.turned .lg-ghost { opacity: .3; transform: scaleX(-1); }
+  .lg-ghostscene.turned .lg-arm { opacity: 0; }
   .lg-ghostscene.turned .lg-sign { opacity: .4; }
+  .lg-keepimg { width: clamp(150px, 15vw, 290px); height: auto; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
+  @media (prefers-reduced-motion: reduce) {
+    .lg-flame, .lg-fire, .lg-glow, .lg-ember, .lg-spectre, .lg-twinkle, .lg-snow, .lg-mote, .lg-mist, .lg-scenewrap { animation: none !important; }
+    .lg-snow, .lg-mote { display: none; }
+  }
   .lg-opened { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.4vw; }
   .lg-opened .kicker { color: var(--evergreen); font-size: clamp(16px, 1.5vw, 28px); }
   .lg-opened h1 { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 5.4vw, 110px); line-height: 1; margin: 0; animation: fade-up .5s ease-out both; }
@@ -322,11 +380,11 @@
   .lg-final { gap: 1.2vw; }
   .lg-final .kicker { color: var(--evergreen); }
   .lg-sub { font-size: clamp(18px, 1.8vw, 34px); color: var(--ink-2); max-width: 46ch; margin: 0; line-height: 1.4; text-wrap: balance; }
-  .lg-sub b { font-style: normal; font-family: var(--display); letter-spacing: .06em; color: #9c6b00; }
+  .lg-sub b { font-style: normal; font-family: var(--display); letter-spacing: .06em; color: var(--gold); }
   .lg-total { display: flex; align-items: baseline; gap: .6em; }
   .lg-total strong { font-family: var(--display); font-size: clamp(54px, 6vw, 120px); line-height: 1; color: var(--evergreen); }
   .lg-total .it { font-size: clamp(20px, 2vw, 38px); color: var(--ink-2); }
-  .lg-best { font-style: italic; font-size: clamp(16px, 1.45vw, 27px); color: #9c6b00; margin-top: -.6vw; }
+  .lg-best { font-style: italic; font-size: clamp(16px, 1.45vw, 27px); color: var(--gold); margin-top: -.6vw; }
   .lg-credits { width: min(1100px, 80vw); display: flex; flex-direction: column; gap: .35vw; font-size: clamp(17px, 1.6vw, 31px); text-align: left; }
   .lg-credits li { animation: fade-up .45s ease-out both; }
   .lg-credits .rk { font-family: var(--display); font-weight: 700; color: var(--evergreen); width: 1.8em; }
@@ -364,6 +422,7 @@
 <script src="/sketch-host.js"></script>
 <script src="/repartee-host.js"></script>
 <script src="/ledger-art.js"></script>
+<script src="/ledger-scenes.js"></script>
 <script src="/ledger-host.js"></script>
 <script src="/standings.js"></script>
 <script>
@@ -481,6 +540,7 @@ function onState(s) {
 // ── Rendering ──
 function render() {
   const s = state;
+  lgRoomSync(s);
   $('#endBtn').hidden = ['lobby', 'final'].includes(s.phase);
   $('#pauseBtn').hidden = ['lobby', 'final'].includes(s.phase);
   $('#pauseBtn').textContent = s.paused ? 'Resume' : 'Pause';

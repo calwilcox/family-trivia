@@ -1,8 +1,10 @@
 // Ledger on the TV: the room for each lock, the candle, the hint and the tries, the pause
 // after each lock opens, and the credits at the end.
-// Loaded by host.html, and uses its helpers (esc, roman, act, sfx, tone, $) and ledger-art.js.
+// The rooms themselves are painted by ledger-scenes.js and sit behind the whole screen.
+// Loaded by host.html, and uses its helpers (esc, roman, act, sfx, tone, $), ledger-art.js
+// and ledger-scenes.js.
 
-const lg = { view: '', t0: 0, paused: false, minute: null, tries: 0, hint: false, ghostT0: 0, lit: null, tapAt: null, wrongMs: null, stave: 0 };
+const lg = { view: '', t0: 0, paused: false, minute: null, tries: 0, hint: false, ghostT0: 0, lit: null, tapAt: null, wrongMs: null, stave: 0, roomKey: '', point: null, pointUntil: 0, arm: null };
 const LG_SIGN_NOTES = { grave: 392, bed: 440, coins: 523, clock: 587, crutch: 659, candle: 784 };
 const lgSounds = {
   wrong: () => { tone(147, .5, .14); tone(110, .7, .1, .06); },
@@ -28,13 +30,40 @@ function ledgerSettings(s) {
   };
 }
 
-function lgScene(v) {
-  const sc = v.scene;
-  if (v.kind === 'chain') return lgChainScene(sc.links);
-  if (v.kind === 'dial') return lgTableScene(sc);
-  if (v.kind === 'ghost') return lgGhostScene(sc.signs);
-  if (sc.strips) return lgLetterScene(sc.strips);
-  return lgDoorScene(sc);
+// The room behind the screen: painted once for each lock, dimmed between locks, and the
+// front door standing open (or shut) behind the credits. host.html calls this on every render.
+function lgRoomSync(s) {
+  const on = s.mode === 'ledger' && !!s.lg && s.phase !== 'lobby';
+  document.body.classList.toggle('lg-night', on);
+  let room = document.getElementById('lgRoom');
+  if (!on) {
+    if (room) room.remove();
+    lg.roomKey = '';
+    return;
+  }
+  if (!room) {
+    room = document.createElement('div');
+    room.id = 'lgRoom';
+    room.setAttribute('aria-hidden', 'true');
+    document.body.prepend(room);
+  }
+  const v = s.lg;
+  let key, paint;
+  if (s.phase === 'final') {
+    const f = v.final || {};
+    key = `final:${!!f.escaped}:${f.word || ''}`;
+    paint = () => lgsScene({ kind: 'word', scene: { length: (f.word || '').length || 8 } }, { word: f.word || '', open: !!f.escaped });
+  } else {
+    key = `lock:${v.stave}:${JSON.stringify(v.scene)}`;
+    paint = () => lgsScene(v);
+  }
+  if (lg.roomKey !== key) {
+    lg.roomKey = key;
+    lg.arm = null;
+    room.innerHTML = paint();
+  }
+  room.classList.toggle('dim', s.phase !== 'lock');
+  room.classList.toggle('final', s.phase === 'final');
 }
 
 // What the lock wants, shown beside the scene: empty slots, dials, or the ghost's progress.
@@ -73,7 +102,7 @@ function lgDynamic(v) {
 
 function lgClockHtml(v) {
   const candleNo = Math.floor(v.elapsedMs / v.candleMs) + 1;
-  return `${lgCandle((v.elapsedMs % v.candleMs) / v.candleMs)}
+  return `${lgsClockCandle((v.elapsedMs % v.candleMs) / v.candleMs)}
     <div class="lg-time"><span class="it" id="lgTime">${lgMinutes(v.elapsedMs)}</span>
     ${candleNo > 1 ? `<span class="sc muted">Candle ${roman(candleNo)}</span>` : ''}</div>`;
 }
@@ -96,7 +125,7 @@ function renderLedger(s, main) {
         <span class="tag-cat">${esc(v.title)}</span><span style="flex:1"></span>
         ${v.keepsakes.length ? `<span class="lg-keeps" title="Keepsakes">${v.keepsakes.map(k => lgIcon(k.icon)).join('')}</span>` : ''}</div>
       <section class="lg-stage">
-        <div class="lg-art card ${v.kind}" id="lgArt">${lgScene(v)}</div>
+        <div class="lg-view" aria-hidden="true"></div>
         <aside class="lg-side">
           <div class="lg-head">
             <div><h1 class="lg-title">${esc(v.lock)}</h1><p class="lg-intro">${esc(v.intro)}</p></div>
@@ -120,11 +149,11 @@ function renderLedger(s, main) {
     if (v.hint.given && $('#lgHintBtn')) $('#lgHintBtn').remove();
   }
 
-  // A wrong try: the lock shakes and the candle drips.
+  // A wrong try: the room shakes.
   if (v.tries > lg.tries && v.kind !== 'ghost') {
     lgSounds.wrong();
-    const art = $('#lgArt');
-    art.classList.remove('shake'); void art.offsetWidth; art.classList.add('shake');
+    const art = document.querySelector('#lgRoom .lg-scenewrap');
+    if (art) { art.classList.remove('shake'); void art.offsetWidth; art.classList.add('shake'); }
   }
   lg.tries = v.tries;
   if (v.hint.given && !lg.hint) lgSounds.hint();
@@ -149,6 +178,7 @@ function lgGhostUpdate(v) {
       el.classList.remove('tapped', 'missed'); void el.getBoundingClientRect();
       el.classList.add(g.lastTap.ok ? 'tapped' : 'missed');
       if (g.lastTap.ok) lgSounds.sign(g.lastTap.sign); else lgSounds.wrong();
+      if (g.lastTap.ok) { lg.point = g.lastTap.sign; lg.pointUntil = performance.now() + 900; }
     }
   }
   const scene = document.querySelector('.lg-ghostscene');
@@ -169,7 +199,7 @@ function lgOpened(s, main) {
     <section class="lg-opened">
       <div class="kicker sc">The lock is open</div>
       <h1>${esc(v.lock)}</h1>
-      <div class="lg-keep">${lgIcon(o.keepsake.icon, 'big')}<p class="it">You take ${esc(o.keepsake.name)}.<br><span class="muted">Keep it: the door will want it.</span></p></div>
+      <div class="lg-keep">${lgsKeepsakeImg(o.keepsake.icon) || lgIcon(o.keepsake.icon, 'big')}<p class="it">You take ${esc(o.keepsake.name)}.<br><span class="muted">Keep it: the door will want it.</span></p></div>
       <blockquote class="lg-quote"><span>${esc(o.quote)}</span><cite class="sc">${esc(o.quoteBy)}</cite></blockquote>
       <div class="lg-credit it">${credit}</div>
       <div class="next-row"><span class="hint">The next stave in a moment. Space to go on</span><button class="btn accent" id="next">Next stave</button></div>
@@ -230,6 +260,13 @@ function ledgerFrame() {
         lg.lit = lit;
         document.querySelectorAll('.lg-sign').forEach(el => el.classList.toggle('lit', !!lit && el.dataset.sign === lit.split(':')[0]));
         if (lit) lgSounds.sign(lit.split(':')[0]);
+      }
+      // The ghost points at the sign it lights, and at each sign tapped back to it.
+      const at = lit ? lit.split(':')[0] : performance.now() < lg.pointUntil ? lg.point : null;
+      const arm = document.getElementById('lgArm');
+      if (arm && at !== lg.arm) {
+        lg.arm = at;
+        arm.style.transform = `rotate(${at ? lgsArmAngle(at) : 8}deg)`;
       }
     }
   } else lg.minute = null;

@@ -57,7 +57,7 @@ order('History', 'Put these in order.', 'Earliest first', ['First', '1901'], ['S
 
 **Played history:** every question, word and prompt used in a real game is saved to `played.json` so it won't come back. When a bank runs low, the lobby counts show it. Write more, or delete `played.json` to start over. Test-mode games aren't recorded.
 
-**Bigger changes** (a new edition, a fourth game, a different look) are fine to make. Read `README.md` and `server.js` first. Each game lives in `games/`, and the TV and phone screens live in `public/`. Keep the house style: Garamond, white pages, roman numerals and quiet animation.
+**Bigger changes** (a new edition, a fourth game, a different look) are fine to make. Read `README.md` and `server.js` first. Each game lives in `games/`, and the TV and phone screens live in `public/`. Keep the house style: Garamond, white pages, roman numerals and quiet animation. Ledger is the one exception: its TV screen is dark, painted rooms (`public/ledger-scenes.js`).
 
 ## Test mode
 
