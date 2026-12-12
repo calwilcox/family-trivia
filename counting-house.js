@@ -79,8 +79,8 @@ export const BELLE_LETTERS = [
     code: 'MASTER',
     lines: [
       'My dear Ebenezer, you fear the world too much. All your',
-      'aspirations have merged into the hope of being beyond',
-      'its sordid reproach. I have watched them fall off one by one,',
+      'aspirations have merged into the hope of being beyond its',
+      'sordid reproach. I have watched them fall off one by one,',
       'till the master passion, Gain, engrosses you. Our promise was made',
       'early, when we were both poor and content to be so.',
       'Release I give you, with a full heart, for the love of him you once were.',
