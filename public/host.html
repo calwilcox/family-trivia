@@ -229,6 +229,12 @@
   .sk-feed .close { color: var(--tangerine); font-style: italic; }
   .tick { color: var(--emerald); font-weight: 700; }
   .sk-word { font-family: var(--display); font-weight: 700; font-size: clamp(48px, 5.6vw, 116px); line-height: 1; color: var(--accent); margin-top: -.6vw; }
+  .sk-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vw; }
+  .sk-opt { display: flex; flex-direction: column; align-items: center; gap: .2vw; padding: .8vw .4vw; border: 1px solid var(--rule); border-radius: 4px; background: #fff; transition: opacity .6s, transform .6s; }
+  .sk-opt .pic { font-size: clamp(40px, 4.6vw, 96px); line-height: 1.1; }
+  .sk-opt .w { font-family: var(--serif); font-size: clamp(16px, 1.5vw, 30px); color: var(--ink-2); }
+  .sk-opt.gone { opacity: .12; transform: scale(.92); }
+  .sk-pic { font-size: clamp(70px, 8vw, 170px); line-height: 1; }
   .sk-got { display: flex; flex-direction: column; gap: .35vw; font-size: clamp(18px, 1.75vw, 34px); overflow: hidden; }
   .sk-got li { animation: fade-up .4s ease-out both; }
   .sk-got .nm { font-family: var(--serif); font-weight: 700; }
@@ -509,6 +515,7 @@ const GENERAL_TEXT = {
 const XMAS_TEXT = {
   trivia: { kicker: 'A Christmas edition', sub: 'On carols and classics, films, traditions, and Christmas around the world.' },
   sketch: { kicker: 'A Christmas edition', sub: 'Draw a bit of Christmas on your phone. Everyone else guesses on theirs.' },
+  kids: { kicker: 'A Christmas edition', sub: 'Draw a bit of Christmas. Everyone else taps the picture it is. No reading needed.' },
   repartee: { kicker: 'A Christmas edition', sub: 'Write the merriest answer. The room decides who wins.' },
   ledger: { kicker: 'A Christmas Carol, in five locks', sub: 'Locked in Scrooge’s counting house on Christmas Eve. Open the door by morning, together.' },
 };
@@ -520,6 +527,7 @@ const brand = s => (s.theme === 'general' ? 'Game Night' : ''); // the main edit
 const MODE_TEXT = {
   trivia: { title: 'Trivia', kicker: 'An evening of questions', sub: 'On letters, history, geography, the screen, and the games we watch.', again: 'questions' },
   sketch: { title: 'Sketchbook', kicker: 'An evening of pictures', sub: 'One of us draws on a phone. Everyone else guesses on theirs.', again: 'words' },
+  kids: { title: "Kids' Sketchbook", kicker: 'Pictures for little artists', sub: 'One of us draws on a phone. Everyone else taps the picture it is. No reading needed.', again: 'words' },
   repartee: { title: 'Repartee', kicker: 'An evening of wit', sub: 'Write the funniest answer. The room decides who wins.', again: 'prompts' },
   ledger: { title: 'Ledger', kicker: 'An evening locked in', sub: 'An escape room for everyone at once.', again: 'locks' },
 };
@@ -551,7 +559,7 @@ function render() {
   $('#mastTitle').innerHTML = `${brand(s) ? brand(s) + ' ' : ''}<em>${MODE_TEXT[s.mode].title}</em>${xmas ? ' <span class="edition">at Christmas</span>' : ''}`;
   const main = $('#main');
   if (s.phase === 'standings') return renderStandings(s, main);
-  if (s.mode === 'sketch' && s.turn) return renderSketch(s, main);
+  if ((s.mode === 'sketch' || s.mode === 'kids') && s.turn) return renderSketch(s, main);
   if (s.mode === 'repartee' && s.rp) return renderRepartee(s, main);
   if (s.mode === 'ledger' && s.lg) return renderLedger(s, main);
   const viewKey = s.phase + ':' + (s.question ? s.question.index : '');
@@ -566,7 +574,7 @@ function render() {
   main.dataset.view = viewKey;
   main.style.setProperty('--cat', s.question ? catColor(s.question.category) : 'var(--accent)');
   if (s.phase === 'lobby') {
-    const html = lobby(s, { trivia: triviaSettings, sketch: sketchSettings, repartee: reparteeSettings, ledger: ledgerSettings }[s.mode](s));
+    const html = lobby(s, { trivia: triviaSettings, sketch: sketchSettings, kids: sketchSettings, repartee: reparteeSettings, ledger: ledgerSettings }[s.mode](s));
     const picker = main.querySelector('.games');
     if (picker && wasLobby) {
       // Already in the lobby: swap in everything around the picker but leave the picker itself in
@@ -802,7 +810,7 @@ function wire(s) {
   const edFor = m => { const eds = (s.modes.find(x => x.id === m) || {}).editions; return eds && !eds.includes(s.theme) ? eds[0] : s.theme; };
   document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => { markPicker(el.dataset.mode, edFor(el.dataset.mode)); act('mode', { mode: el.dataset.mode }); });
   document.querySelectorAll('[data-ed]').forEach(el => el.onclick = () => { markPicker(el.closest('.game').dataset.game, el.dataset.ed); act('theme', { theme: el.dataset.ed }); });
-  if (s.mode === 'sketch' && s.phase === 'lobby') wireSketchSettings(s);
+  if ((s.mode === 'sketch' || s.mode === 'kids') && s.phase === 'lobby') wireSketchSettings(s);
   if (s.mode === 'repartee' && s.phase === 'lobby') wireReparteeSettings(s);
   on('#weighted', () => act('settings', { ...s.settings, weighted: !s.settings.weighted }));
   document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {

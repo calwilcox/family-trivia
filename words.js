@@ -86,3 +86,41 @@ export const CHRISTMAS_WORDS = {
     burnt cookies, power outage on Christmas Eve, the night before Christmas
   `),
 };
+
+// Kids' Sketchbook: simple things a young child can draw, each with a picture so
+// nobody needs to read. The drawer sees the picture; guessers tap one of six pictures.
+// Write each as  word = picture,  separated by commas. Stick to emoji that most phones
+// show (older phones show a box for the newest ones).
+const pairs = s => s.split(',').map(x => x.trim()).filter(Boolean).map(x => {
+  const [word, pic] = x.split('=').map(y => y.trim());
+  return { word, pic };
+});
+
+export const KIDS_WORDS = pairs(`
+  cat = 🐱, dog = 🐶, fish = 🐟, house = 🏠, tree = 🌳, sun = ☀️, moon = 🌙, star = ⭐,
+  car = 🚗, boat = ⛵, train = 🚂, airplane = ✈️, bicycle = 🚲, ball = ⚽, book = 📖,
+  hat = 🎩, shoe = 👟, sock = 🧦, glasses = 👓, key = 🔑, clock = ⏰, umbrella = ☂️,
+  flower = 🌸, snake = 🐍, spider = 🕷️, bird = 🐦, duck = 🦆, frog = 🐸, pig = 🐷,
+  cow = 🐮, horse = 🐴, rabbit = 🐰, mouse = 🐭, bee = 🐝, butterfly = 🦋, snail = 🐌,
+  turtle = 🐢, elephant = 🐘, giraffe = 🦒, lion = 🦁, monkey = 🐵, penguin = 🐧,
+  whale = 🐳, octopus = 🐙, crab = 🦀, snowman = ⛄, cloud = ☁️, rainbow = 🌈,
+  mountain = ⛰️, tent = ⛺, cake = 🎂, pizza = 🍕, ice cream = 🍦, egg = 🥚,
+  carrot = 🥕, pumpkin = 🎃, cookie = 🍪, banana = 🍌, apple = 🍎, guitar = 🎸,
+  drum = 🥁, bell = 🔔, balloon = 🎈, robot = 🤖, rocket = 🚀, crown = 👑, ghost = 👻,
+  heart = ❤️, hand = ✋, foot = 🦶, tooth = 🦷, mushroom = 🍄, cactus = 🌵, ant = 🐜,
+  owl = 🦉, bone = 🦴, pencil = ✏️, scissors = ✂️, lollipop = 🍭, hamburger = 🍔,
+  snowflake = ❄️, shark = 🦈, dinosaur = 🦕, watermelon = 🍉, cheese = 🧀, bus = 🚌,
+  truck = 🚚, sheep = 🐑, bear = 🐻, dragon = 🐉, unicorn = 🦄, castle = 🏰,
+  strawberry = 🍓, grapes = 🍇, cherries = 🍒, corn = 🌽, donut = 🍩, cupcake = 🧁,
+  volcano = 🌋, fire = 🔥, lightning = ⚡, zebra = 🦓, chicken = 🐔, dolphin = 🐬,
+  ladybug = 🐞, hammer = 🔨, teddy bear = 🧸, sunflower = 🌻, fox = 🦊, panda = 🐼,
+  helicopter = 🚁, tractor = 🚜, fire truck = 🚒, ship = 🚢, hedgehog = 🦔, bat = 🦇
+`);
+
+export const CHRISTMAS_KIDS_WORDS = pairs(`
+  Christmas tree = 🎄, Santa = 🎅, snowman = ⛄, present = 🎁, bell = 🔔, star = ⭐,
+  reindeer = 🦌, snowflake = ❄️, stocking = 🧦, candle = 🕯️, angel = 👼, cookie = 🍪,
+  gloves = 🧤, scarf = 🧣, hot chocolate = ☕, penguin = 🐧, sled = 🛷, elf = 🧝,
+  drum = 🥁, teddy bear = 🧸, toy train = 🚂, ice skate = ⛸️, candy = 🍬, milk = 🥛,
+  bow = 🎀, carrot = 🥕, moon = 🌙, fire = 🔥, house = 🏠, church = ⛪
+`);

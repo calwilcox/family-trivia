@@ -4,6 +4,7 @@ Games for family game night. One shared screen (TV or laptop) shows the game, an
 
 - **Trivia:** questions on the TV, answers on your phone.
 - **Sketchbook:** one person draws on their phone, the drawing appears on the TV, and everyone else types guesses. [More below.](#sketchbook-the-drawing-game)
+- **Kids' Sketchbook:** the same game for young children. Every word comes with a picture, and guessers tap a picture instead of typing. [More below.](#kids-sketchbook-drawing-for-little-ones)
 - **Repartee:** everyone writes funny answers to fill-in-the-blank prompts, the answers face off on the TV, and the room votes. [More below.](#repartee-the-funny-answers-game)
 - **Ledger:** an escape room the whole room plays together. Locked in Scrooge's counting house on Christmas Eve, you open five locks with clues split across everyone's phones. Christmas edition only, for now. [More below.](#ledger-the-escape-room)
 
@@ -106,6 +107,19 @@ Guesses ignore capitals, punctuation, spaces, a leading "a" or "the", and plural
 Words never repeat. Like questions, every word drawn in a real game is saved to `played.json`. There are about 300 words, around 100 at each level, in `words.js`. To add more, put them in the right list there, separated by commas.
 
 **In test mode**, simulated players never draw: they skip their turns, and on your turns they make a few wrong guesses and usually the right one. So you draw every turn on the test page's phone and watch it appear on the TV beside it. Use **Add a second phone** to try guessing too.
+
+## Kids' Sketchbook: drawing for little ones
+
+Choose **Kids' Sketchbook** in the lobby for players as young as five. It works like Sketchbook, but nobody needs to read or type, so a young child can play on a parent's phone.
+
+1. The drawer's phone offers three simple things to draw, each with a picture (🐱 cat, 🚀 rocket, 🍕 pizza). Tapping one reads it aloud ("Draw cat!"), and a 🔊 button above the drawing pad says it again.
+2. Everyone else sees six pictures on their phone, and the same six on the TV, and taps the one they think is being drawn.
+3. A wrong tap fades that picture and makes the phone wait two seconds, so tapping everything doesn't pay. Wrong taps never appear on the TV.
+4. Instead of letters, the hints take away wrong pictures: two at halfway and one more at three quarters.
+
+**Scoring:** the same as Sketchbook (500 plus up to 500 for speed; the drawer earns 200 for each person who gets it, plus 200 if everyone does), less 150 for each wrong tap. A right answer always earns at least 100. There are no difficulty levels.
+
+**Seconds to draw** is 45 by default (30, 45, 60 or 90), and the drawer has 20 seconds to choose. The words are `KIDS_WORDS` (116) and, for the ❄ Christmas edition, `CHRISTMAS_KIDS_WORDS` (30), both in `words.js`. Each is written as `word = picture`, like `cat = 🐱`. The family and General editions share `KIDS_WORDS`. Kids' words are tracked in `played.json` apart from the grown-up words, so the two games don't use up each other's.
 
 ## Repartee: the funny-answers game
 

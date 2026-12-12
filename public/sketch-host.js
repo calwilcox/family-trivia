@@ -8,6 +8,7 @@ let sk = { painter: null, turn: 0, seq: 0, gotCount: 0 };
 
 function sketchSettings(s) {
   const st = s.settings, left = s.wordsLeft;
+  const secs = s.kids ? [30, 45, 60, 90] : [20, 25, 30, 45, 60];
   const humans = s.players.filter(p => !p.bot).length;
   return {
     ready: humans > 0,
@@ -18,11 +19,12 @@ function sketchSettings(s) {
         <select id="skTurns">${[1, 2, 3].map(v => `<option ${v === st.turns ? 'selected' : ''}>${v}</option>`).join('')}</select>
       </label>
       <label>Seconds to draw
-        <select id="skSecs">${[20, 25, 30, 45, 60].map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <select id="skSecs">${secs.map(v => `<option ${v === st.seconds ? 'selected' : ''}>${v}</option>`).join('')}</select>
       </label>
     </div>
-    <div class="it muted">Words left: ${left.easy} easy, ${left.medium} medium, ${left.hard} hard.
-      The drawer picks one of three: harder words score more.</div>`,
+    <div class="it muted">${s.kids
+      ? `Words left: ${left.kids}. Every word has a picture, so nobody needs to read. Guessers tap one of six pictures; a wrong tap costs a few points and makes them wait two seconds.`
+      : `Words left: ${left.easy} easy, ${left.medium} medium, ${left.hard} hard. The drawer picks one of three: harder words score more.`}</div>`,
   };
 }
 
@@ -48,6 +50,11 @@ function hintHtml(hint) {
     : /[a-z0-9]/i.test(ch) || ch === '' ? `<span class="slot">${esc(ch)}</span>` : `<span class="punct">${esc(ch)}</span>`).join('')}</div>`;
 }
 
+// Kids: the six pictures the phones are tapping from. The hints fade wrong ones away.
+function optionsHtml(options) {
+  return `<div class="sk-opts">${options.map(o => `<div class="sk-opt ${o.gone ? 'gone' : ''}"><span class="pic">${esc(o.pic)}</span><span class="w">${esc(o.word)}</span></div>`).join('')}</div>`;
+}
+
 function feedHtml(t) {
   if (!t.feed.length) return '<li class="it muted">Guesses will appear here.</li>';
   return [...t.feed].reverse().map(f =>
@@ -60,10 +67,10 @@ function drawSide(s) {
   const t = s.turn;
   return `
     <div class="sk-who"><span class="pen">✎</span> <strong>${esc(t.drawerName)}</strong> is drawing</div>
-    ${hintHtml(t.hint)}
+    ${t.kids ? optionsHtml(t.options) : hintHtml(t.hint)}
     <div class="sk-count it">${t.gotCount} of ${t.guesserCount} ${t.gotCount === 1 ? 'has' : 'have'} it</div>
     ${t.gotCount ? `<div class="sk-have"><span class="tick">✓</span> ${s.players.filter(p => p.got && !p.drawing).map(p => `<span class="nm">${esc(p.name)}</span>`).join(' · ')}</div>` : ''}
-    <ol class="sk-feed">${feedHtml(t)}</ol>`;
+    ${t.kids ? '' : `<ol class="sk-feed">${feedHtml(t)}</ol>`}`;
 }
 
 function revealSide(s) {
@@ -72,6 +79,7 @@ function revealSide(s) {
   const got = s.players.filter(p => p.got && !p.drawing).sort((a, b) => b.gain - a.gain); // who guessed it, fastest first
   return `
     <div class="sk-who sc muted">It was</div>
+    ${r.pic ? `<div class="sk-pic">${esc(r.pic)}</div>` : ''}
     <div class="sk-word">${esc(r.word)}</div>
     <div class="sk-count it">${r.got ? `${r.got} of ${r.of} got it${r.everyone ? ', everyone!' : '.'}` : 'Nobody got it.'}
       ${esc(t.drawerName)} earns <strong>+${r.drawerGain}</strong> for the drawing.</div>

@@ -1,6 +1,6 @@
 # Setting up the party game
 
-The game shows on your TV, and everyone plays on their own phone. Four games are included: **Trivia**, **Sketchbook** (draw and guess), **Repartee** (funny answers, then everyone votes) and **Ledger** (a Christmas escape room the whole room plays together). Claude does all the setup for you.
+The game shows on your TV, and everyone plays on their own phone. Five games are included: **Trivia**, **Sketchbook** (draw and guess), **Kids' Sketchbook** (the same, with pictures to tap for young children), **Repartee** (funny answers, then everyone votes) and **Ledger** (a Christmas escape room the whole room plays together). Claude does all the setup for you.
 
 ## What you need
 

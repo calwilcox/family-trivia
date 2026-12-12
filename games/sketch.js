@@ -4,12 +4,21 @@
 // A turn: the drawer picks one of three words (easy, medium, hard), then draws for
 // `seconds`. Guessers earn 500 plus up to 500 for speed; the drawer earns 200 for each
 // person who gets it, plus 200 more if everyone does. Harder words multiply both.
+//
+// Kids' Sketchbook is the same game with { kids: true }: every word has a picture, so
+// nobody needs to read, and guessers tap one of six pictures instead of typing. A wrong
+// tap costs a little and locks that phone for a moment, so tapping everything doesn't pay.
+// Instead of letters, the hints take away wrong pictures: two at halfway, one more at
+// three quarters.
 
-import { WORDS as CLASSIC_WORDS, CHRISTMAS_WORDS, LEVELS, MULTIPLIER } from '../words.js';
+import { WORDS as CLASSIC_WORDS, CHRISTMAS_WORDS, KIDS_WORDS, CHRISTMAS_KIDS_WORDS, LEVELS, MULTIPLIER } from '../words.js';
 
 const PICK_SECONDS = 15; // time to choose a word before one is chosen for you
 const REVEAL_SECONDS = 8; // how long the finished drawing stays up before the game moves on
-const wordKey = w => 'word:' + w;
+const KIDS_PICK_SECONDS = 20;
+const KIDS_OPTIONS = 6; // pictures to tap from: the right one and five others
+const KIDS_LOCK_MS = 2000; // after a wrong tap, that phone waits this long
+const KIDS_MISS_COST = 150; // points off for each wrong tap (a right answer still earns at least 100)
 
 // ── Judging guesses ──────────────────────────────────────────
 // "Writer's Block!" → "writers block"; "the yo-yo" → "yo yo"
@@ -48,12 +57,16 @@ export function judge(guess, word) {
 
 const round10 = n => Math.round(n / 10) * 10;
 
-export function createSketch(ctx) {
+export function createSketch(ctx, { kids = false } = {}) {
   const { game, players, used, markUsed, broadcast, sendToHosts, connectedPlayerIds, shuffle, finish, showStandings, clock } = ctx;
 
   const words = () => (game.theme === 'christmas' ? CHRISTMAS_WORDS : CLASSIC_WORDS); // this edition's word bank
+  const kidWords = () => (game.theme === 'christmas' ? CHRISTMAS_KIDS_WORDS : KIDS_WORDS);
+  // Kids' words are tracked apart, so a kids' game doesn't use up the grown-ups' words.
+  const wordKey = w => (kids ? 'kidword:' : 'word:') + w;
+  const pickSeconds = kids ? KIDS_PICK_SECONDS : PICK_SECONDS;
   const s = {
-    settings: { turns: 1, seconds: 25 },
+    settings: { turns: 1, seconds: kids ? 45 : 25 },
     order: [], // drawing order, player ids; late joiners are added to the end
     drawn: new Map(), // id -> turns drawn so far
     turnNo: 0,
@@ -61,6 +74,9 @@ export function createSketch(ctx) {
     choices: [], // [{ word, level }]
     word: null,
     level: null,
+    pic: null, // kids: the word's picture
+    options: [], // kids: [{ word, pic }] to tap from, the same for everyone
+    dropOrder: [], // kids: wrong options, in the order the hints take them away
     startedAt: 0,
     deadline: 0,
     limit: 0, // ms for the current phase
@@ -78,7 +94,14 @@ export function createSketch(ctx) {
   const humans = () => [...players.values()].filter(p => !p.bot);
 
   function wordsLeft() {
+    if (kids) return { kids: kidWords().filter(w => !used.has(wordKey(w.word))).length };
     return Object.fromEntries(LEVELS.map(l => [l, words()[l].filter(w => !used.has(wordKey(w))).length]));
+  }
+
+  function pickKidWord(avoid) {
+    const fresh = kidWords().filter(w => !used.has(wordKey(w.word)) && !avoid.includes(w.word));
+    const pool = fresh.length ? fresh : kidWords().filter(w => !avoid.includes(w.word)); // ran out: reuse
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 
   function pickWord(level, avoid) {
@@ -116,16 +139,20 @@ export function createSketch(ctx) {
     s.drawerId = p.id;
     s.drawn.set(p.id, (s.drawn.get(p.id) || 0) + 1);
     s.choices = [];
-    for (const level of LEVELS) s.choices.push({ level, word: pickWord(level, s.choices.map(c => c.word)) });
+    if (kids) for (let k = 0; k < 3; k++) s.choices.push({ level: 'easy', ...pickKidWord(s.choices.map(c => c.word)) });
+    else for (const level of LEVELS) s.choices.push({ level, word: pickWord(level, s.choices.map(c => c.word)) });
     s.word = null;
     s.level = null;
+    s.pic = null;
+    s.options = [];
+    s.dropOrder = [];
     s.strokes = [];
     s.drawSeq = 0;
     s.feed = [];
     s.result = null;
-    for (const pl of players.values()) { pl.got = null; pl.lastGain = 0; pl.guesses = []; pl.lastGuessAt = 0; }
+    for (const pl of players.values()) { pl.got = null; pl.lastGain = 0; pl.guesses = []; pl.lastGuessAt = 0; pl.misses = []; pl.lockUntil = 0; }
     game.phase = 'pick';
-    s.limit = PICK_SECONDS * 1000;
+    s.limit = pickSeconds * 1000;
     s.startedAt = clock.now();
     s.deadline = s.startedAt + s.limit;
     later(() => choose(1), s.limit + 300); // nothing chosen: take the medium word
@@ -138,6 +165,13 @@ export function createSketch(ctx) {
     s.word = s.choices[i].word;
     s.level = s.choices[i].level;
     markUsed(wordKey(s.word));
+    if (kids) {
+      s.pic = s.choices[i].pic;
+      // Five other pictures, never another of the three the drawer was offered (they'd seen them).
+      const others = shuffle(kidWords().filter(w => !s.choices.some(c => c.word === w.word))).slice(0, KIDS_OPTIONS - 1);
+      s.options = shuffle([{ word: s.word, pic: s.pic }, ...others]);
+      s.dropOrder = shuffle(s.options.map((o, k) => k).filter(k => s.options[k].word !== s.word));
+    }
     const letters = [...s.word].map((ch, k) => (/[a-z0-9]/i.test(ch) ? k : -1)).filter(k => k >= 0);
     s.hintSlots = shuffle(letters);
     game.phase = 'draw';
@@ -151,6 +185,14 @@ export function createSketch(ctx) {
     broadcast();
     scheduleBots();
   }
+
+  // Kids: which options the hints have taken away so far.
+  function dropped() {
+    const elapsed = clock.now() - s.startedAt;
+    const n = elapsed >= s.limit * 0.75 - 50 ? 3 : elapsed >= s.limit * 0.5 - 50 ? 2 : 0;
+    return new Set(s.dropOrder.slice(0, n));
+  }
+  const optionsView = () => { const gone = dropped(); return s.options.map((o, k) => ({ ...o, gone: gone.has(k) })); };
 
   function hint() {
     const elapsed = clock.now() - s.startedAt;
@@ -187,7 +229,7 @@ export function createSketch(ctx) {
     const d = drawer();
     const gain = round10((200 * got + (everyone ? 200 : 0)) * mult);
     if (d) { d.score += gain; d.lastGain = gain; }
-    s.result = { word: s.word, level: s.level, drawerGain: gain, got, of: g.length, everyone };
+    s.result = { word: s.word, pic: s.pic, level: kids ? null : s.level, drawerGain: gain, got, of: g.length, everyone };
     game.phase = 'reveal';
     s.limit = REVEAL_SECONDS * 1000;
     s.startedAt = clock.now();
@@ -214,9 +256,12 @@ export function createSketch(ctx) {
       const ms = clock.now() - s.startedAt;
       pl.got = ms;
       gain = round10((500 + 500 * Math.max(0, 1 - ms / s.limit)) * MULTIPLIER[s.level]);
+      if (kids) gain = Math.max(100, gain - KIDS_MISS_COST * (pl.misses || []).length);
       pl.lastGain = gain;
       pl.score += gain;
       s.feed.push({ kind: 'got', name: pl.name });
+    } else if (kids) {
+      // A wrong tap stays off the TV: nobody needs to see a five-year-old miss.
     } else if (verdict === 'close') {
       s.feed.push({ kind: 'close', name: pl.name }); // never the text: it would give the word away
     } else {
@@ -228,9 +273,38 @@ export function createSketch(ctx) {
     return { verdict, gain };
   }
 
+  // Kids: a tap on one of the pictures.
+  function tap(pl, k) {
+    const o = s.options[k];
+    if (!o) return [400, { error: 'Bad choice' }];
+    pl.misses = pl.misses || []; // someone who joined partway through the turn
+    if (dropped().has(k) || pl.misses.includes(k)) return [409, { error: 'Not that one' }];
+    if (clock.now() < pl.lockUntil) return [429, { error: 'Wait a moment' }];
+    if (o.word !== s.word) {
+      pl.misses.push(k);
+      pl.lockUntil = clock.now() + KIDS_LOCK_MS;
+      broadcast();
+      return [200, { ok: true, verdict: 'wrong', lockMs: KIDS_LOCK_MS }];
+    }
+    return [200, { ok: true, ...guess(pl, o.word) }];
+  }
+
   // Test-mode bots: a wrong guess or two, then usually the right one.
   function scheduleBots() {
     const turn = s.turnNo;
+    if (kids) {
+      for (const p of players.values()) {
+        if (!p.bot) continue;
+        const at = (ms, k) => later(() => {
+          if (game.phase !== 'draw' || s.turnNo !== turn || !players.has(p.id) || p.got != null) return;
+          tap(p, k);
+        }, ms);
+        const wrong = s.options.map((o, k) => k).filter(k => s.options[k].word !== s.word);
+        if (Math.random() < 0.4) at(2000 + Math.random() * s.limit * 0.3, wrong[Math.floor(Math.random() * wrong.length)]);
+        if (Math.random() < p.skill + 0.25) at(5000 + Math.random() * s.limit * 0.7, s.options.findIndex(o => o.word === s.word));
+      }
+      return;
+    }
     const all = LEVELS.flatMap(l => words()[l]);
     for (const p of players.values()) {
       if (!p.bot) continue;
@@ -281,6 +355,7 @@ export function createSketch(ctx) {
   function turnBase() {
     const d = drawer();
     return {
+      kids,
       no: s.turnNo,
       total: totalTurns(),
       drawerId: s.drawerId,
@@ -291,12 +366,12 @@ export function createSketch(ctx) {
   }
 
   return {
-    id: 'sketch',
-    title: 'Sketchbook',
+    id: kids ? 'kids' : 'sketch',
+    title: kids ? "Kids' Sketchbook" : 'Sketchbook',
 
     setSettings(body) {
       const turns = [1, 2, 3].includes(Number(body.turns)) ? Number(body.turns) : s.settings.turns;
-      const seconds = Math.min(90, Math.max(10, Number(body.seconds) || s.settings.seconds));
+      const seconds = Math.min(120, Math.max(10, Number(body.seconds) || s.settings.seconds));
       s.settings = { turns, seconds };
     },
 
@@ -318,13 +393,15 @@ export function createSketch(ctx) {
         settings: s.settings,
         wordsLeft: wordsLeft(),
         plan: { turns: n * s.settings.turns, minutes: Math.round((n * s.settings.turns * (s.settings.seconds + 30)) / 60) + 2 },
+        kids,
       };
       if (['pick', 'draw', 'reveal'].includes(game.phase)) {
         const g = guessers();
         view.turn = {
           ...turnBase(),
-          level: game.phase === 'pick' ? null : s.level,
-          hint: game.phase === 'draw' ? hint() : null,
+          level: game.phase === 'pick' || kids ? null : s.level,
+          hint: game.phase === 'draw' && !kids ? hint() : null,
+          options: game.phase === 'draw' && kids ? optionsView() : null,
           strokes: game.phase === 'pick' ? [] : s.strokes,
           seq: s.drawSeq,
           feed: s.feed.slice(-14),
@@ -347,8 +424,12 @@ export function createSketch(ctx) {
       if (game.phase === 'draw') {
         const g = guessers();
         if (iDraw) {
-          return { turn: { ...turn, iDraw, word: s.word, level: s.level, strokes: s.strokes,
+          return { turn: { ...turn, iDraw, word: s.word, pic: s.pic, level: kids ? null : s.level, strokes: s.strokes,
             got: g.filter(p => p.got != null).map(p => p.name), guesserCount: g.length } };
+        }
+        if (kids) {
+          return { turn: { ...turn, iDraw, got: me.got != null, gain: me.lastGain || 0, options: optionsView(), misses: me.misses || [],
+            word: me.got != null ? s.word : null, pic: me.got != null ? s.pic : null } };
         }
         return { turn: { ...turn, iDraw, level: s.level, hint: hint(), got: me.got != null, gain: me.lastGain || 0,
           word: me.got != null ? s.word : null, guesses: (me.guesses || []).slice(-6) } };
@@ -374,6 +455,7 @@ export function createSketch(ctx) {
         if (game.phase !== 'draw') return [409, { error: 'Not guessing now' }];
         if (pl.id === s.drawerId) return [409, { error: "You're drawing" }];
         if (pl.got != null) return [409, { error: 'You already got it' }];
+        if (kids) return tap(pl, Number(body.choice));
         const text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
         if (!text) return [400, { error: 'Type a guess' }];
         if (Date.now() - (pl.lastGuessAt || 0) < 400) return [429, { error: 'Slow down' }];
